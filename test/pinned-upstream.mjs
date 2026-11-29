@@ -23,6 +23,8 @@ export const COMMON_COMPONENTS_COMMITS = {
 export const TEMPLATE_COMMITS = {
   /** 5.1.0 갱신 직전(2026-10-29, 5.0.4 기준) — 취약 버전을 직접 고정한 모듈 pom 이 남아 있는 상태 */
   "msa-common-components@5.0.4": "d4c57063d26668a5b1fb4f19a8b9fbdc980b3021",
+  /** 실행환경 5.1.0 적용 직전(2026-09-28, parent 5.0.1) — 5.0.x 에서 5.1.0 으로 올리는 갱신 시나리오용 */
+  "simple-backend@5.0.1": "dc30c90f0c6ebbb731e8e50f37d511585456909c",
 };
 
 /** 고정 커밋 하나만 얕게 받아 dest 에 풀어 놓는다(.git 은 남는다). */

@@ -9,7 +9,8 @@ import { mkdtempSync, rmSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { COMMON_COMPONENTS_COMMITS } from "./pinned-upstream.mjs";
+import { COMMON_COMPONENTS_COMMITS, TEMPLATE_COMMITS } from "./pinned-upstream.mjs";
+const SB_501 = TEMPLATE_COMMITS["simple-backend@5.0.1"];
 
 let n = 0;
 function assert(c, msg) { n++; if (!c) { console.error("FAIL:", msg); process.exitCode = 1; } else console.log("ok:", msg); }
@@ -24,7 +25,8 @@ try {
   // (1) 5.1.0 으로 생성·기동
   const dirs = {};
   for (const t of ["boot-web", "simple-backend"]) {
-    const c = await m.createProject({ template: t, projectName: `r51-${t}`, groupId: "egovframework.example", outputDir: root, database: "hsql", rteVersion: "5.1.0" });
+    // simple-backend 는 5.1.0 적용 전의 고정 커밋으로 받는다 — 기본 브랜치는 2026-11-27 병합으로 이미 5.1.0 이라 "5.0.x 를 5.1.0 으로" 시나리오가 없다(test/pinned-upstream.mjs)
+    const c = await m.createProject({ template: t, ...(t === "simple-backend" ? { ref: SB_501 } : {}), projectName: `r51-${t}`, groupId: "egovframework.example", outputDir: root, database: "hsql", rteVersion: "5.1.0" });
     dirs[t] = c.projectPath;
     const pom = readFileSync(path.join(c.projectPath, "pom.xml"), "utf8");
     assert(/<artifactId>egovframe-boot-starter-parent<\/artifactId>\s*<version>5\.1\.0<\/version>/.test(pom) && c.customized.some((x) => x.includes("태그·공식 공지 전")) && (t !== "simple-backend" || c.customized.some((x) => x.includes("MediaType 단일 import"))), `${t}: parent 5.1.0 으로 생성, 태그 전 버전 안내${t === "simple-backend" ? ", JUnit 6 MediaType 보정" : ""}`);
@@ -35,7 +37,7 @@ try {
 
   // (1-b) 공식 simple-backend(5.0.1)를 5.1.0 으로 갱신 — JUnit 6 MediaType 모호성은 auto, 적용 뒤 기동
   {
-    const c = await m.createProject({ template: "simple-backend", projectName: "r51-sb-upgrade", groupId: "egovframework.example", outputDir: root, database: "hsql" });
+    const c = await m.createProject({ template: "simple-backend", ref: SB_501, projectName: "r51-sb-upgrade", groupId: "egovframework.example", outputDir: root, database: "hsql" });
     const plan = m.updateProject({ projectDir: c.projectPath, target: "5.1.0" });
     const lib = plan.items.filter((i) => i.kind === "library-change");
     assert(lib.length === 1 && lib[0].action === "auto" && /EgovLoginApiControllerTest/.test(lib[0].file) && plan.notes.some((x) => x.includes("JUnit Jupiter")), `simple-backend 5.0.1 → 5.1.0 진단: JUnit 6 MediaType auto 1 (${lib.map((i) => `${i.file.split("/").pop()}:${i.line}`).join()})`);
