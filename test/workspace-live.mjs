@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { validateCompose } from "./spec-schemas.mjs";
+import { TEMPLATE_COMMITS } from "./pinned-upstream.mjs";
 
 let n = 0;
 function assert(cond, msg) { n++; if (!cond) { console.error("FAIL:", msg); process.exitCode = 1; } else console.log("ok:", msg); }
@@ -26,7 +27,8 @@ let composeDir = null;
 try {
   const dirs = {};
   for (const [template, exp] of Object.entries(EXPECT)) {
-    const c = await m.createProject({ template, projectName: `ws-${template}`, groupId: "egovframework.example", outputDir: root, database: "mysql" });
+    // msa-common-components 는 5.1.0 갱신(2026-11-27) 전의 고정 커밋으로 받는다 — 이 테스트는 "5.0.x 를 최신으로 올려 실제로 띄우는" 시나리오다(test/pinned-upstream.mjs)
+    const c = await m.createProject({ template, ...(template === "msa-common-components" ? { ref: TEMPLATE_COMMITS["msa-common-components@5.0.4"] } : {}), projectName: `ws-${template}`, groupId: "egovframework.example", outputDir: root, database: "mysql" });
     const dir = dirs[template] = c.projectPath;
     const ws = m.detectWorkspace(dir);
     assert(ws.kind === exp.kind && ws.modules.length === exp.modules && ws.modules.filter((x) => x.library).length === exp.libraries, `${template}: 작업공간 ${ws.kind} · 모듈 ${ws.modules.length} · 라이브러리 ${ws.modules.filter((x) => x.library).length}`);

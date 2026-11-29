@@ -44,7 +44,11 @@ try {
     const c = await m.createProject({ template: t, projectName: `pv-${t}`, groupId: "egovframework.example", outputDir: root, database: "hsql" });
     const x = m.checkPrivacy({ projectDir: c.projectPath });
     info(`${t}: ${JSON.stringify(x.summary)}`);
-    assert(x.summary.high === high && (high === 0 ? x.summary.columns === 0 : x.summary.uniqueIdTables >= 1), `${t}: 높음 ${x.summary.high}(기대 ${high}) · 개인정보 테이블 ${x.summary.tables}`);
+    // web·boot-web(지문 고정 zip)은 0 을 그대로 기대한다. 저장소 템플릿은 기본 브랜치로 받아 upstream 이 고치면 건수가 달라지므로
+    // (2026-11-27 5.1.0 갱신: portal-site 2 → 5) 건수 대신 항목마다 그 매퍼 줄 근처에 실제로 그 컬럼이 있는지를 소스에서 직접 확인한다
+    if (high === 0) { assert(x.summary.high === 0 && x.summary.columns === 0, `${t}: 높음 0 · 개인정보 컬럼 0`); continue; }
+    const verified = x.findings.filter((f) => f.kind === "plaintext-storage").every((f) => { const lines = readFileSync(path.join(c.projectPath, f.file), "utf8").split(/\r?\n/); return lines.slice(Math.max(0, f.line - 1), f.line + 40).join("\n").toUpperCase().includes(String(f.column).toUpperCase()); });
+    assert(x.summary.high >= 1 && x.summary.uniqueIdTables >= 1 && x.summary.tables >= 5 && verified, `${t}: 높음 ${x.summary.high}(2026-11 실측 ${high}) · 개인정보 테이블 ${x.summary.tables} · 평문 저장 항목마다 그 문장에 해당 컬럼이 있음`);
   }
 } finally {
   rmSync(root, { recursive: true, force: true });
