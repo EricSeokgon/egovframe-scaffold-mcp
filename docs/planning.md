@@ -199,7 +199,7 @@ v1.25.0 까지 끝난 상태(2026-11-25, 도구 46종 + CLI 명령 23종)에서 
 
 v1.26.1 을 병합하는 동안 upstream 이 크게 움직였습니다. `git` 으로 받은 저장소와 CI 실측입니다.
 
-- **공식 템플릿 저장소가 5.1.0 이 됐습니다(11-27)**: web-sample·simple-homepage·portal-site·enterprise-business·msa-common-components 에 "Update to v5.1.0" 커밋, simple-backend·ai-rag·simple-react 도 같은 날 5.1.0 브랜치를 병합. parent 는 5.1.0, 인증은 인터셉터에서 실행환경 보안(`EgovSecurityConfiguration` + `egov-security-config.properties`)으로 바뀜. **이 서버는 저장소 템플릿을 기본 브랜치로 받으므로 지금 만드는 프로젝트는 이미 5.1.0 입니다** — 그런데 응답은 여전히 "5.0.x 기본, 5.1.0 은 태그 전 버전"이라고 안내합니다.
+- **공식 템플릿 저장소가 5.1.0 이 됐습니다(11-27)**: web-sample·simple-homepage·portal-site·enterprise-business·msa-common-components 에 "Update to v5.1.0" 커밋, simple-backend·ai-rag·simple-react 도 같은 날 5.1.0 브랜치를 병합, msa-edu 는 11-30 에 뒤따름(갱신이 아직 이어지는 중). parent 는 5.1.0, 인증은 인터셉터에서 실행환경 보안(`EgovSecurityConfiguration` + `egov-security-config.properties`)으로 바뀜. **이 서버는 저장소 템플릿을 기본 브랜치로 받으므로 지금 만드는 프로젝트는 이미 5.1.0 입니다** — 그런데 응답은 여전히 "5.0.x 기본, 5.1.0 은 태그 전 버전"이라고 안내합니다.
 - **Initializr `v5.1.0` 태그(11-27, `c3b4843`)**: 우리 카탈로그는 `v5.0.7`(`2fad921`)에 고정. 두 태그 사이 172 파일 — 프로젝트 zip 22종이 모두 바뀌고 `egovframe-modulith-common-components` 가 새로 생김(23종), `templates-projects.json` +698/−177, CRUD 코드 템플릿 7개(매퍼 INSERT 가 값 없는 컬럼을 빼 DEFAULT 가 적용되게 하는 `<trim>`/`<if>` 방식 등), 설정 템플릿 3개(transaction). zip 으로 받는 템플릿은 고정 지문 때문에 5.0.x 그대로라 **템플릿 종류에 따라 5.0.x 와 5.1.0 이 섞여** 만들어집니다.
 - **공통컴포넌트**: main 이 `4d6fc7f`("Update to v5.1.0", 11-27 — 버전·parent 5.1.0, v5.0.7 태그 뒤 66 파일)로 올라갔지만 `v5.1.0` 태그는 아직 없음. 카탈로그는 v5.0.7(`36abd0d`).
 - **실행환경**: `v5.1.0-Final` 태그 없음(최신 `v5.1.0-Beta-2`, main `89b47b2` 그대로). 개발환경 저장소는 update site 를 5.1.0 으로(`6fd1af2`, 11-25).
