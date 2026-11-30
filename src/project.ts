@@ -40,6 +40,11 @@ export interface TemplateArchive {
 export interface TemplateDefinition {
   repo: string;
   branch: string;
+  /**
+   * v1.26.2: 저장소 템플릿의 고정 커밋 — ref 를 주지 않으면 이 커밋을 받는다(공통컴포넌트·zip 템플릿과 같은 방식).
+   * 기본 브랜치를 그대로 받으면 upstream 의 그날 상태가 들어와 같은 명령이 날마다 다른 프로젝트를 만든다.
+   */
+  commit?: string;
   description: string;
   multiProject?: boolean;
   /** 있으면 codeload 저장소 아카이브 대신 이 zip 을 내려받는다. */
@@ -55,59 +60,73 @@ export function archiveDownloadUrl(repo: string, ref: string, filePath: string):
   return `https://media.githubusercontent.com/media/${repo}/${ref}/${filePath}`;
 }
 
-/** 지원 템플릿 목록 (공식 eGovFramework 조직 저장소) */
+/**
+ * 지원 템플릿 목록 (공식 eGovFramework 조직 저장소)
+ * 저장소 템플릿의 commit 은 2026-11-27 의 5.1.0 갱신 커밋(조사 2026-11-30)이다 — upstream 이 그 뒤에도 날마다 고치고 있어
+ * (11-30 DB 계정 제거 등) 기본 브랜치 대신 고정 커밋을 받는다. 갱신은 릴리스로 하고, 최신을 받으려면 ref="main".
+ */
 export const TEMPLATES: Record<string, TemplateDefinition> = {
   "simple-backend": {
     repo: "eGovFramework/egovframe-template-simple-backend",
     branch: "main",
+    commit: "8194e04822d439e204f0a21f2d2840c7ec0ec807",
     description: "심플홈페이지 백엔드 (Spring Boot 기반, REST API + 게시판/로그인 예제)",
   },
   "simple-react": {
     repo: "eGovFramework/egovframe-template-simple-react",
     branch: "main",
+    commit: "48520d5c729f63f8a6a908067de4c97fe3bb39ba",
     description: "심플홈페이지 프론트엔드 (React)",
   },
   "simple-homepage": {
     repo: "eGovFramework/egovframe-simple-homepage-template",
     branch: "main",
+    commit: "04b9e2e55f40a107c2dadec205d1632db497db8d",
     description: "심플홈페이지 템플릿 (Spring MVC + JSP 올인원, DATABASE/ 초기화 스크립트 포함)",
   },
   "portal-site": {
     repo: "eGovFramework/egovframe-portal-site-template",
     branch: "main",
+    commit: "b1f8a97f42e913d75fa2b30fbc550ed39a4983d0",
     description: "포털사이트 템플릿 (Spring MVC + JSP, 포털 구성 기능, DATABASE/ 스크립트 포함)",
   },
   "enterprise-business": {
     repo: "eGovFramework/egovframe-enterprise-business-template",
     branch: "main",
+    commit: "e45d38d69e68315718f81a13fad6ad76f42a352f",
     description: "엔터프라이즈 비즈니스 템플릿 (Spring MVC + JSP, Docker/컨테이너 지원 포함)",
   },
   "web-sample": {
     repo: "eGovFramework/egovframe-web-sample",
     branch: "main",
+    commit: "6e2493d4854118c4e36887424a53c361cc6a77f5",
     description: "웹 기반 심플 게시판 샘플 (XML 설정, Docker/k8s 예시 포함)",
   },
   "msa-edu": {
     repo: "eGovFramework/egovframe-msa-edu",
     branch: "main",
+    commit: "e9189d46643ec94b0b0521c7dfdebf69f18820e9",
     description: "MSA 템플릿 (클라우드 네이티브 — backend/frontend/k8s/docker-compose 멀티 프로젝트, 좌표·DB 자동 적용 없음)",
     multiProject: true,
   },
   "msa-common-components": {
     repo: "eGovFramework/egovframe-msa-common-components",
     branch: "main",
+    commit: "74fa45a85e786cdb1ab8e4477091d61f5dc451b0",
     description: "MSA 공통컴포넌트 (KRDS — 게시판·로그인·권한·코드 등 서비스별 멀티 프로젝트, 좌표·DB 자동 적용 없음)",
     multiProject: true,
   },
   "mobile-device-api": {
     repo: "eGovFramework/egovframe-mobile-device-api",
     branch: "main",
+    commit: "98972afa50d74b95bfb851e3dcf31d88446a1044",
     description: "모바일 디바이스 API (device-api-web + device-api-app 멀티 프로젝트, 좌표·DB 자동 적용 없음)",
     multiProject: true,
   },
   "ai-rag": {
     repo: "eGovFramework/egovframe-ai-rag",
     branch: "main",
+    commit: "9fec32d2bdf5f20d1e8744cfd44c12bb73b10160",
     description: "AI RAG 예제 (Spring AI · LangChain4j 2종 멀티 프로젝트, 좌표·DB 자동 적용 없음)",
     multiProject: true,
   },
@@ -379,7 +398,7 @@ export async function createProjectInternal(opts: CreateOptions, transactionStag
   if (opts.rteVersion !== undefined && !updateRules.versions.includes(opts.rteVersion)) throw new Error(`rteVersion 은 ${updateRules.versions.join("·")} 중 하나여야 합니다: ${opts.rteVersion}`);
   const alignTo: string | null = opts.rteVersion ?? (opts.alignParent ? recommendedVersion(updateRules) : null);
 
-  const ref = (opts.ref ?? tpl.branch).trim();
+  const ref = (opts.ref ?? tpl.commit ?? tpl.branch).trim();
   if (!REF_RE.test(ref))
     throw new Error(`ref(브랜치/태그)에 허용되지 않는 문자가 있습니다: ${ref}`);
   const dryRun = opts.dryRun === true;
@@ -436,6 +455,7 @@ export async function createProjectInternal(opts: CreateOptions, transactionStag
     const extraGlobals = archive
       ? entries.map((e) => rel(e.entryName)).filter((r) => r !== GLOBALS_PROPS_REL && isGlobalsPropertiesPath(r))
       : [];
+    if (!archive && !opts.ref && tpl.commit) customized.push(`템플릿 고정 커밋 ${tpl.commit.slice(0, 7)}(${tpl.repo}) — 같은 버전의 서버는 항상 같은 템플릿을 받습니다. upstream 최신은 ref="${tpl.branch}"`);
     if (archive && archiveVerified) customized.push(`zip 지문 검증 통과 (sha256 ${archive.sha256.slice(0, 12)}…, ${archive.bytes} bytes)`);
     if (tpl.multiProject) {
       customized.push("멀티 프로젝트 템플릿 — 좌표/DB 설정 자동 적용 없음 (하위 프로젝트별 README 참조)");
@@ -609,6 +629,7 @@ export async function createProjectInternal(opts: CreateOptions, transactionStag
     );
   }
 
+  if (!archive && !opts.ref && tpl.commit) customized.unshift(`템플릿 고정 커밋 ${tpl.commit.slice(0, 7)}(${tpl.repo}) — 같은 버전의 서버는 항상 같은 템플릿을 받습니다. upstream 최신은 ref="${tpl.branch}"`);
   if (archive && archiveVerified) customized.unshift(`zip 지문 검증 통과 (sha256 ${archive.sha256.slice(0, 12)}…, ${archive.bytes} bytes)`);
 
   const buildStep = tpl.multiProject

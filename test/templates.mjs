@@ -12,6 +12,11 @@ assert.ok(
 );
 assert.equal(TEMPLATES["msa-edu"].multiProject, true, "msa-edu는 멀티 프로젝트로 표시해야 한다");
 
+// v1.26.2: 저장소 템플릿은 커밋으로 고정한다 — 기본 브랜치를 받으면 upstream 의 그날 상태가 들어온다(2026-11-27~30 5.1.0 갱신으로 날마다 달라짐)
+const repoTemplates = Object.entries(TEMPLATES).filter(([, t]) => !t.archive);
+assert.ok(repoTemplates.length === 10 && repoTemplates.every(([, t]) => /^[0-9a-f]{40}$/.test(t.commit ?? "")), "저장소 템플릿 10종 모두 고정 커밋(40자 sha)이 있어야 한다");
+assert.equal(new Set(repoTemplates.map(([, t]) => t.commit)).size, repoTemplates.length, "고정 커밋은 템플릿마다 달라야 한다(복사 실수 방지)");
+
 // v0.24.0 추가 템플릿 — 공식 저장소 경로와 멀티 프로젝트 표시를 강제한다
 const ADDED = ["msa-common-components", "mobile-device-api", "ai-rag"];
 assert.ok(
@@ -37,8 +42,8 @@ assert.ok(d1.customized.some((c) => c.includes("egovProps/globals.properties")),
 const d2 = await createProject({ ...base, projectName: "t-msa", template: "msa-edu", dryRun: true });
 assert.ok(d2.filesExtracted > 100, "msa-edu dryRun 파일 수를 계산해야 한다");
 assert.ok(
-  d2.customized.length === 1 && d2.customized[0].includes("멀티 프로젝트"),
-  "msa-edu 자동 변경 제외 사유를 안내해야 한다",
+  d2.customized.length === 2 && d2.customized[0].includes("템플릿 고정 커밋") && d2.customized[1].includes("멀티 프로젝트") && /^[0-9a-f]{40}$/.test(d2.ref),
+  "msa-edu: 고정 커밋으로 받는다는 안내와 자동 변경 제외 사유",
 );
 
 // 실생성: web-sample — pom 좌표 재작성 확인
@@ -92,6 +97,13 @@ await assert.rejects(
 );
 TEMPLATES["batch-file-commandline"].archive.sha256 = pinned;
 assert.ok(!fs.existsSync(path.join(tmp, "t-batch-bad")), "지문 불일치 시 디렉터리를 만들면 안 된다");
+
+// v1.26.2: 저장소 템플릿 — ref 를 주지 않으면 고정 커밋, 주면 그 ref(고정 안내 없음)
+const p1 = await createProject({ ...base, projectName: "t-pin", template: "web-sample", dryRun: true });
+assert.equal(p1.ref, TEMPLATES["web-sample"].commit, "ref 미지정 → 고정 커밋으로 받는다");
+assert.ok(p1.customized.some((x) => x.includes("템플릿 고정 커밋") && x.includes(TEMPLATES["web-sample"].commit.slice(0, 7)) && x.includes('ref="main"')), "고정 커밋과 최신을 받는 방법을 안내한다");
+const p2 = await createProject({ ...base, projectName: "t-pin-main", template: "web-sample", ref: "main", dryRun: true });
+assert.ok(p2.ref === "main" && !p2.customized.some((x) => x.includes("템플릿 고정 커밋")), "ref 를 주면 그 ref 를 받고 고정 안내는 없다");
 
 // ref 를 직접 주면 검증을 건너뛰고 그 사실을 알린다
 const z2 = await createProject({ ...base, projectName: "t-batch-ref", template: "batch-file-commandline", ref: "main", dryRun: true });
