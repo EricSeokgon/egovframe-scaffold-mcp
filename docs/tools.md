@@ -63,7 +63,7 @@
   - `msa-edu`·`msa-common-components`·`mobile-device-api`·`ai-rag`는 멀티 프로젝트라 좌표·DB 자동 적용 없이 원본 그대로 생성하고 README 안내를 반환합니다.
   - `web`부터 `msa-portal-frontend`까지 12종은 **Initializr zip 조달** 템플릿입니다. 고정 commit 의 zip 을 받아 sha256·크기를 검증한 뒤 `pom.xml` 의 `###GROUP_ID###` 등 자리표시자를 채우고, `globals.properties`(배치는 `egovframework/batch/properties/`)에 DB 타입을 적용합니다. `msa-portal-*` 2종은 멀티 프로젝트라 자동 적용이 없습니다.
 - `outputDir` — 생성 위치 상위 디렉터리
-- `ref` — (선택) 내려받을 브랜치/태그. 미지정 시 템플릿 기본 브랜치. 예: `main`, `v4.3.0` zip 조달 템플릿에 `ref`를 주면 고정 지문 검증을 건너뛰며 결과에 그 사실이 표시됩니다.
+- `ref` — (선택) 내려받을 브랜치/태그/커밋. 미지정 시 **이 서버 버전이 고정한 커밋**(저장소 템플릿 10종, v1.26.2 — 각 템플릿의 5.1.0 갱신 커밋)·고정 지문(zip 템플릿)을 받아 같은 버전은 항상 같은 프로젝트를 만듭니다. upstream 최신은 `ref="main"`. 예: `main`, `v4.3.0`. zip 조달 템플릿에 `ref`를 주면 고정 지문 검증을 건너뛰며 결과에 그 사실이 표시됩니다.
 - `dryRun` — (선택, 기본 `false`) `true`면 디스크에 쓰지 않고 생성 예정 파일 수·적용 설정만 미리보기
 - `rteVersion` — (선택, v1.18) 생성 직후 pom 의 5.x parent·RTE 버전을 이 버전으로(`5.0.0`·`5.0.1`·`5.0.2`·`5.1.0`, alignParent 함의). `5.1.0` 은 태그 전 버전이라 안내를 남기고, 5.1.0 parent 가 올리는 JUnit 6 때문에 생기는 테스트의 `MediaType` 모호성(와일드카드 import 겹침)도 고칩니다(공식 simple-backend). 기본값은 5.0.x 그대로
 - `alignParent` — (선택, 기본 `false`) `true`면 생성 직후 pom 의 5.x parent·RTE 버전을 최신 5.0.x 로 맞춤(v0.46). 공식 Initializr 템플릿은 parent 5.0.0(web·boot-web)·5.0.1(그 밖)로 만들어집니다

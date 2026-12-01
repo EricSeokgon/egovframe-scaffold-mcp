@@ -1,7 +1,7 @@
 {
-  "version": "1.26.0",
-  "base": "1.25.0",
-  "change": "minor",
+  "version": "1.26.2",
+  "base": "1.26.0",
+  "change": "none",
   "contract": {
     "tools": {
       "add_ai_components": {

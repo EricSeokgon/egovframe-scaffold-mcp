@@ -130,7 +130,7 @@ export function buildServer(opts: { lang?: "ko" | "en" } = {}): McpServer {
       database: z.enum(DB_TYPES).default("hsql").describe("DB 타입 (템플릿 지원: hsql|mysql|oracle|altibase|tibero)"),
       template: z.enum(Object.keys(TEMPLATES) as [string, ...string[]]).default("simple-backend").describe("템플릿 종류"),
       outputDir: z.string().describe("프로젝트를 생성할 상위 디렉터리(절대경로 권장)"),
-      ref: z.string().optional().describe("내려받을 브랜치/태그(미지정 시 템플릿 기본 브랜치). 예: main, v4.3.0"),
+      ref: z.string().optional().describe("내려받을 브랜치/태그/커밋. 미지정 시 이 서버 버전이 고정한 커밋(저장소 템플릿, v1.26.2)·고정 지문(zip 템플릿) — 같은 버전은 항상 같은 템플릿을 받습니다. upstream 최신을 받으려면 main"),
       dryRun: z.boolean().default(false).describe("true면 디스크에 쓰지 않고 생성 예정 내용만 미리보기"),
       alignParent: z.boolean().default(false).describe("true면 생성 직후 pom 의 5.x parent·RTE 버전을 최신 5.0.x(공식 parent 기준)로 맞춤. 기본 false = 공식 템플릿 그대로(Initializr 템플릿은 parent 5.0.0·5.0.1)"),
       rteVersion: z.enum(loadUpdateRules().versions as [string, ...string[]]).optional().describe("생성 직후 pom 의 5.x parent·RTE 버전을 이 버전으로(alignParent 함의). 5.1.0 은 태그 전 버전 — 기본값은 바꾸지 않음"),

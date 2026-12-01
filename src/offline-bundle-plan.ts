@@ -14,7 +14,7 @@ export function bundleTemplateList(ids?: string[]): { id: string; url: string; a
     if (!t) throw new Error(`알 수 없는 템플릿: ${id} (가능: ${Object.keys(TEMPLATES).join(", ")})`);
     return t.archive
       ? { id, url: archiveDownloadUrl(t.repo, t.archive.commit, t.archive.path), archive: { sha256: t.archive.sha256, bytes: t.archive.bytes } }
-      : { id, url: `https://codeload.github.com/${t.repo}/zip/${t.branch}` };
+      : { id, url: `https://codeload.github.com/${t.repo}/zip/${t.commit ?? t.branch}` };
   });
 }
 
