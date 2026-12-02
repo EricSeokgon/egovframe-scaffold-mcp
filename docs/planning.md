@@ -2,7 +2,7 @@
 
 버전별 기획 원문과 결과, 선행 조사를 그대로 남긴 기록입니다. 현재 사용법은 [README](../README.md), 변경 내용은 [CHANGELOG](../CHANGELOG.md)를 보세요.
 
-## 진행 현황 (버전별 요약) (2026-11-30)
+## 진행 현황 (버전별 요약) (2026-12-02)
 
 - **소스 기준**: v1.8.0(`package.json`), 도구 36종 + CLI 명령 13종·공식 템플릿 22종·설정 템플릿 21종·카탈로그 190항목(공통컴포넌트 v5.0.7).
 - **안전성 기준선 완료**: [PR #7](https://github.com/EricSeokgon/egovframe-scaffold-mcp/pull/7)~[#16](https://github.com/EricSeokgon/egovframe-scaffold-mcp/pull/16)을 반영해 provenance·strict assertion·safe remove와 프로젝트 생성/레시피/직접 조립/AI 조립/업그레이드 transaction을 갖췄습니다.
@@ -42,6 +42,7 @@
 - **v0.33.0 추가**: `migrate_egovframe_project` 3단계 — `verify=true` 가 compile 을 실행해 컴파일 오류를 수동 항목과 연결하고 "처리하면 해결될 오류 수" 순 작업 목록을 냅니다(javac `symbol:`/`location:` 파싱). 규칙 카탈로그(schemaVersion 2)에 공통컴포넌트 3.x→5.x 대응표(`egovframe-common-components` v3.10.0↔v5.0.6, 제거 54·이동 4)를 추가해 `egovframework.com.*` 제거·이동 클래스를 진단하고, 3.x 공통컴포넌트 소스가 섞인 프로젝트에는 컴포넌트 단위 재조립 권고(`skipComponents` 로 치환 제외)를 냅니다.
 - **v1.9.0 완료**: 취약 의존성 자동 조치 `fix_egovframe_dependencies`(도구 37종·CLI `fix-deps`) — parent 상향·고정 해제·좌표 교체·취약 버전 상향, 공식 msa-common-components 권고 47 → 3·compile 통과([결과](#v190-결과-2026-10-29)).
 - **v1.10.0 완료**: DB 준비·적재 확인 `prepare_egovframe_database`(도구 38종·CLI `db`) — 공통컴포넌트 전체 MySQL 8.4·PostgreSQL 16 적재 통과, upstream #1386·#1387 재현과 해결, 선별본이 빠뜨린 참조 테이블 보완([결과](#v1100-결과-2026-10-29)).
+- **v1.26.3 완료(긴급)**: upstream 이 12-01 에 Initializr 저장소 이력을 다시 써 zip 템플릿 12종이 404 가 된 것을 복구 — 새 커밋으로 재고정(내용 5.1.0), 고정 커밋이 사라졌을 때의 검증된 대체 경로, 새 프로젝트 목록 형식([결과](#v1263-결과-2026-12-02)).
 - **v1.26.2 완료**: 저장소 템플릿 10종을 커밋으로 고정(v1.27 의 첫 항목을 앞당김) — upstream 의 5.1.0 갱신이 날마다 이어져 실자산 테스트가 나흘 동안 아홉 번 깨졌고, 같은 명령이 날마다 다른 프로젝트를 만들고 있었음([결과](#v1262-결과-2026-11-30)).
 - **v1.26.1 완료**: 공통컴포넌트 카탈로그를 옮겨진 `v5.0.7` 태그(`36abd0d`, 보안 패치)로 다시 고정 — 조립·재조립 결과에 접근 통제·매퍼 문장·요청 매처·MySQL 문자셋 수정이 들어감([결과](#v1261-결과-2026-11-27)).
 - **v1.26.0 완료**: 점검 기준선(`baselinePath` 를 운영·개인정보·접근 통제·정합성 점검으로, 도구 46종 그대로) — 공통컴포넌트 v5.0.6 결과를 기준선으로 v5.0.7 을 점검해 새 항목·해결 건수가 독립 계산과 일치, 4,798개 파일에 줄을 끼워 넣어도 새 항목 0([결과](#v1260-결과-2026-11-26)). 만드는 중에 upstream 이 `v5.0.7` 태그를 옮긴 것을 찾아 재조립이 멈추던 문제를 함께 고쳤습니다.
@@ -216,13 +217,22 @@ v1.26.1 을 병합하는 동안 upstream 이 크게 움직였습니다. `git` �
 - 남은 것(v1.27): 고정 커밋을 `catalog/templates.json` 으로 옮겨 조사일·RTE 버전과 함께 관리, `rteVersion` 에 따른 고정 커밋 선택(5.0.x 를 고르면 갱신 전 커밋), drift 감시(고정 뒤 새 커밋·옮겨진 태그), Initializr v5.1.0, 안내 문구. 실자산 테스트의 `TEMPLATE_COMMITS`(5.1.0 갱신 **전** 커밋 — 갱신 시나리오용)는 그대로 둡니다.
 - 만들며 찾은 것: 5.1.0 프로젝트에 `migrate_egovframe_project` 의 "5.x 최신 유지"를 기본값으로 돌리면 목표가 5.0.2 라 **5.1.0 → 5.0.2 로 내리는 계획**이 나옵니다(v1.26.1 CI 의 workspace 로그에서 확인). 권장 버전보다 높은 프로젝트는 내리지 않도록 v1.27 에서 고칩니다.
 
+#### v1.26.3 결과 (2026-12-02)
+
+- **무슨 일이 있었나**: 12-01 19:49(KST) upstream 이 `egovframe-vscode-initializr` 를 커밋 하나("First Commit", `075a524`)로 다시 만들었습니다. 태그 `v5.0.7`·`v5.1.0` 과 예전 커밋이 모두 없어졌고(`raw`·`media` 주소 404), 우리가 고정한 `2fad921` 로 받던 zip 템플릿 12종이 만들어지지 않게 됐습니다. 같은 날 `egovframe-development` 저장소도 조회되지 않습니다. 공통컴포넌트 main 은 `866c35b`(11-30)로 다시 움직였습니다(태그 `v5.0.7`=`36abd0d` 는 그대로).
+- **고친 것**: zip 12종 재고정(모두 parent 5.1.0), 고정 커밋 404 → 기본 브랜치에서 받아 같은 지문으로 검증, 새 `templates-projects.json` 형식(`templates[].versions[]`) 읽기, 카탈로그 23종(모듈리스 공통컴포넌트 추가·배치 6종 이름 변경), 생성기는 개발환경 저장소가 없으면 기존 설정 마법사 절을 유지, 내리는 갱신 안내.
+- **이제 모든 템플릿이 5.1.0 입니다**. v1.27 의 "Initializr v5.1.0 카탈로그"는 upstream 이 강제로 앞당긴 셈이고, 5.0.x 를 고르는 길(`rteVersion` 에 따른 고정 커밋 선택)은 저장소 템플릿에만 남습니다 — zip 은 5.0.x 를 받을 곳이 없습니다.
+- **실자산 테스트**: 5.0.x 갱신 시나리오(`update-live`)를 web-sample·simple-backend 의 5.1.0 갱신 전 고정 커밋(parent 5.0.1)으로 옮기고 정답을 다시 잼(web-sample: 참조 변경 html-tag-filter, 기준 미만 6 → 4, 공급망 C → B / simple-backend: 3 → 1, C(5점) → C(4점), 5.1.0 으로는 자동 2건). zip 템플릿의 고정 수치 갱신(web: 핸들러 7, 운영 등급 C → B — 미달 5 → 2 규칙). SBOM 실측의 하한 완화(5.1.0 pom: 해석 artifact 59종, 기준 미만 2).
+- **미룬 것**: 보안 스타터 기동 시나리오(v1.18 — 스타터만 넣으면 HTTP 401, regex 매처 기동 실패)는 옛 boot-web zip 구조에서 잰 것이고, 지금의 boot-web(5.1.0)에 스타터만 넣으면 HTTP 200 입니다. 스타터 동작이 재배포본에서 달라진 것으로 보이며 운영 점검 규칙 `egov-security-default-chain` 이 오탐이 됐을 수 있습니다 → v1.28 에서 다시 실측. `msa-portal-backend` zip(5.1.0)의 작업공간 수치도 v1.28.
+- **이 작업 환경의 제약**: 이번 세션부터 codeload 가 막혀 저장소 템플릿을 직접 받을 수 없어, `git` 으로 받은 고정 커밋을 오프라인 번들(URL 재생)로 만들어 실자산 테스트를 돌렸습니다. 공통컴포넌트 아카이브가 필요한 테스트(database·components·bundle)와 `ci-run-live` 는 여기서 확인하지 못했습니다.
+
 ### v1.27.0 — 5.1.0 기준 정렬: 템플릿 고정과 Initializr v5.1.0
 
 **왜 필요한가**: 지금 `create_egovframe_project` 는 템플릿에 따라 5.0.x(zip)와 5.1.0(저장소)을 섞어 만들고, 저장소 템플릿은 upstream 기본 브랜치의 그날 상태입니다. 어제 만든 프로젝트와 오늘 만든 프로젝트가 다르고, 무엇이 달라졌는지 알 방법이 없으며, 안내 문구는 실제와 다릅니다. 공통컴포넌트와 zip 템플릿에는 이미 하는 일(커밋·지문 고정, drift 는 알림, 갱신은 릴리스로)을 저장소 템플릿에도 적용하고, 고정 지점을 5.1.0 으로 옮깁니다.
 
 **범위 (포함)**
 - **저장소 템플릿을 커밋으로 고정**(고정 자체는 v1.26.2 에서 앞당겨 끝냄 — 남은 것은 카탈로그화와 버전별 선택): `TEMPLATES` 의 저장소 템플릿 10종에 고정 커밋(카탈로그 `catalog/templates.json` 에 기록 — 조사일·RTE 버전 포함). `create_egovframe_project` 는 기본으로 그 커밋을 받고, `ref` 를 주면 지금처럼 그 ref. 응답에 "어느 커밋·어느 RTE 버전의 템플릿인가"를 표시.
-- **Initializr `v5.1.0` 로 카탈로그 갱신**: zip 22종의 커밋·sha256·크기, 새 템플릿 `modulith-common-components`(23종 — 멀티 모듈 여부·DB 경로 대응 확인), `templates-projects.json` 대조, 설정 템플릿 3개(transaction)의 upstream 수정 반영, CRUD 코드 템플릿 7개의 변경을 `generate_egovframe_crud` 와 대조해 반영할 것(INSERT 의 DEFAULT 처리 등)과 아닌 것을 가림.
+- **Initializr 카탈로그**(v1.26.3 에서 upstream 의 이력 재작성으로 zip 12종 재고정·23종 목록까지는 끝남 — 남은 것은 아래의 내용 대조와 새 템플릿): 원래 항목 — zip 22종의 커밋·sha256·크기, 새 템플릿 `modulith-common-components`(23종 — 멀티 모듈 여부·DB 경로 대응 확인), `templates-projects.json` 대조, 설정 템플릿 3개(transaction)의 upstream 수정 반영, CRUD 코드 템플릿 7개의 변경을 `generate_egovframe_crud` 와 대조해 반영할 것(INSERT 의 DEFAULT 처리 등)과 아닌 것을 가림.
 - **내리는 갱신 막기**: 프로젝트의 RTE 버전이 갱신 목표보다 높으면(5.1.0 프로젝트에 목표 5.0.2) "5.x 최신 유지"가 내리는 계획을 내지 않고 이미 더 높다고 알림.
 - **기본값과 안내를 실제와 맞춤**: 고정한 템플릿의 RTE 버전을 그대로 기본으로 — 템플릿이 5.1.0 이면 5.1.0 프로젝트를 만든다고 말하고, `rteVersion` 으로 5.0.2 를 고르면 그 버전의 고정 커밋(5.1.0 갱신 전)을 받습니다. "태그·공식 공지 전 버전" 문구는 "실행환경 저장소의 Final 태그는 아직 없음, 공식 템플릿·Initializr 는 5.1.0" 으로 사실대로.
 - **drift 감시 확장**(`sync_egovframe_templates`): 저장소 템플릿의 고정 커밋 뒤 새 커밋 수와 parent 버전 변화, **옮겨진 태그**(고정 커밋 ≠ 태그 커밋 — 공통컴포넌트·Initializr·실행환경), 프리릴리스 태그 순서(`Beta` < `Beta-2` < `RC` < `Final`). CI 는 알림만(경고), 갱신은 사람이 릴리스로.

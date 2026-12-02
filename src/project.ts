@@ -52,8 +52,12 @@ export interface TemplateDefinition {
 }
 
 export const INITIALIZR_REPO = "eGovFramework/egovframe-vscode-initializr";
-/** zip 지문을 조사한 Initializr commit (v5.0.7 태그, 2026-10-23 재고정 — zip 12종의 LFS 지문은 2026-09-18 f8f5725 와 같음). 갱신 절차: docs/design-initializr-zip-templates.md */
-export const INITIALIZR_COMMIT = "2fad9212214e83bf23801bce7da37010f54abc8e";
+/**
+ * zip 지문을 조사한 Initializr commit. 갱신 절차: docs/design-initializr-zip-templates.md
+ * 2026-12-02 재고정: upstream 이 12-01 에 저장소 이력을 다시 써(커밋 하나 "First Commit") 이전 고정 커밋 2fad921(v5.0.7 태그)과 모든 태그가 없어졌다.
+ * 지금의 zip 은 5.1.0 내용이다. 고정 커밋이 다시 사라지면 createProject 가 기본 브랜치에서 받아 같은 지문으로 검증한다.
+ */
+export const INITIALIZR_COMMIT = "075a5248e2d82197b8364383709d99cd87bd70ec";
 
 /** Git LFS 객체를 commit 기준으로 내려받는 URL. */
 export function archiveDownloadUrl(repo: string, ref: string, filePath: string): string {
@@ -139,8 +143,8 @@ export const TEMPLATES: Record<string, TemplateDefinition> = {
       kind: "initializr-zip",
       commit: INITIALIZR_COMMIT,
       path: "templates/projects/examples/egovframe-web.zip",
-      sha256: "13674f6f76e74e6d70478b7e9ad0689b0f84b5ffc9828a49f8b511dc2b3d6b69",
-      bytes: 15547491,
+      sha256: "b3445cef88d434cf776066f6ad867bcbe84fd0c30b5b4c93f91f7d61425ff32f",
+      bytes: 1268408,
     },
   },
   "boot-web": {
@@ -151,8 +155,8 @@ export const TEMPLATES: Record<string, TemplateDefinition> = {
       kind: "initializr-zip",
       commit: INITIALIZR_COMMIT,
       path: "templates/projects/examples/egovframe-boot-web.zip",
-      sha256: "1284019f991f0676683dc1b19e9133318e50f18092505e0c1635ef1336bd1f6c",
-      bytes: 15551650,
+      sha256: "40b6993f7bf29c5e466f42fdd211987830c66c90fc6a4a3413b5bbb10764d123",
+      bytes: 1238967,
     },
   },
   "batch-file-scheduler": {
@@ -163,8 +167,8 @@ export const TEMPLATES: Record<string, TemplateDefinition> = {
       kind: "initializr-zip",
       commit: INITIALIZR_COMMIT,
       path: "templates/projects/examples/egovframe-boot-batch-file-scheduler.zip",
-      sha256: "407b09f3c678f8bd96c5da7aa38fe574622a1b507a676d3937c1a8cafafb95d1",
-      bytes: 714016,
+      sha256: "ec6972b4f298247c68e2fc0532bbe50b4ae4da83ef31fd89854772cec157e78a",
+      bytes: 42744,
     },
   },
   "batch-file-commandline": {
@@ -175,8 +179,8 @@ export const TEMPLATES: Record<string, TemplateDefinition> = {
       kind: "initializr-zip",
       commit: INITIALIZR_COMMIT,
       path: "templates/projects/examples/egovframe-boot-batch-file-commandline.zip",
-      sha256: "c51352a2b4ce41ed64f0a0f543c5319164dcc16ac32f853bac44f1ee166535cc",
-      bytes: 713252,
+      sha256: "a1a9468a55d8401c084bbcc5ff3d12c402457964a9e22dce2ab04bf75ab15cad",
+      bytes: 41036,
     },
   },
   "batch-file-web": {
@@ -187,8 +191,8 @@ export const TEMPLATES: Record<string, TemplateDefinition> = {
       kind: "initializr-zip",
       commit: INITIALIZR_COMMIT,
       path: "templates/projects/examples/egovframe-boot-batch-file-web.zip",
-      sha256: "15b75e445cfd9dd0162dbf23034937acb6cac4cd25af45cc162b55ef91a7a1c8",
-      bytes: 1465409,
+      sha256: "c5edb9dc968c2a5e2001e3ff198c77d9e960241f3e3857825afbc85f1b7aa94c",
+      bytes: 57104,
     },
   },
   "batch-db-scheduler": {
@@ -199,8 +203,8 @@ export const TEMPLATES: Record<string, TemplateDefinition> = {
       kind: "initializr-zip",
       commit: INITIALIZR_COMMIT,
       path: "templates/projects/examples/egovframe-boot-batch-db-scheduler.zip",
-      sha256: "b0cb160b252325eb6c29c93d978a5026913d377339e15c5551f615ca0cd2b7e7",
-      bytes: 712628,
+      sha256: "776b513e7f5031d057521e4e59bf6387fa614f596b74e6b8f7bb47f9e4e95fa4",
+      bytes: 41796,
     },
   },
   "batch-db-commandline": {
@@ -211,8 +215,8 @@ export const TEMPLATES: Record<string, TemplateDefinition> = {
       kind: "initializr-zip",
       commit: INITIALIZR_COMMIT,
       path: "templates/projects/examples/egovframe-boot-batch-db-commandline.zip",
-      sha256: "0de452a317f939f37867f66d293d8e6879fd868aa89c3ad1cc7a07c2b1c0ffd9",
-      bytes: 1440218,
+      sha256: "6b764339b9f715a5d8232e8ca2ffc13d8d2775b3ab5e33ee5b2ffffcbe4c4b94",
+      bytes: 40134,
     },
   },
   "batch-db-web": {
@@ -223,8 +227,8 @@ export const TEMPLATES: Record<string, TemplateDefinition> = {
       kind: "initializr-zip",
       commit: INITIALIZR_COMMIT,
       path: "templates/projects/examples/egovframe-boot-batch-db-web.zip",
-      sha256: "e229849102dee90fe7605107d9a4122425b67ddf2aa1bbc41b01af42bbc9e0c9",
-      bytes: 1470738,
+      sha256: "c4a0600e2ffc587f118c6400ecc2d200e21f1a4fe9299a79797b713dab6a2e5d",
+      bytes: 62119,
     },
   },
   "mobile-web": {
@@ -235,8 +239,8 @@ export const TEMPLATES: Record<string, TemplateDefinition> = {
       kind: "initializr-zip",
       commit: INITIALIZR_COMMIT,
       path: "templates/projects/examples/egovframe-mobile-web.zip",
-      sha256: "b1ebcf172a775fada2418509a61b51914709eeb803ca6d03ef1bba766c9bc57b",
-      bytes: 359099,
+      sha256: "81309ef214bd4c5570ab594f6b2d3d810e36277fb939fe769b902adb971c9c03",
+      bytes: 1270604,
     },
   },
   "mobile-common-components": {
@@ -247,8 +251,8 @@ export const TEMPLATES: Record<string, TemplateDefinition> = {
       kind: "initializr-zip",
       commit: INITIALIZR_COMMIT,
       path: "templates/projects/examples/egovframe-mobile-common-components.zip",
-      sha256: "0c0abe6922042e940221ea05f94868dac293ba4d2315d17fdc16d26ef23b42c0",
-      bytes: 10696748,
+      sha256: "d6e983925a86d1f75b11cb60f0ff6da3f6c2e2c5977b14f6f9d59077664150e3",
+      bytes: 6999225,
     },
   },
   "msa-portal-backend": {
@@ -260,8 +264,8 @@ export const TEMPLATES: Record<string, TemplateDefinition> = {
       kind: "initializr-zip",
       commit: INITIALIZR_COMMIT,
       path: "templates/projects/examples/egovframe-msa-portal-backend.zip",
-      sha256: "dd8e7563c6eb981c4ad6641f68bf9473badccac10164f51c8357b217c64fdd1d",
-      bytes: 1101491,
+      sha256: "628f7344aa34d40a6056bd6c2f5cfcc490aaa176ba6ff4b4f8f4804f9b6b966a",
+      bytes: 1064185,
     },
   },
   "msa-portal-frontend": {
@@ -273,8 +277,8 @@ export const TEMPLATES: Record<string, TemplateDefinition> = {
       kind: "initializr-zip",
       commit: INITIALIZR_COMMIT,
       path: "templates/projects/examples/egovframe-msa-portal-frontend.zip",
-      sha256: "022b3615d7140f05361f09ce54024284b3be072a0f6f355ecd6738c71bb9e8e0",
-      bytes: 6562922,
+      sha256: "b711fec0ed550c39e1a345f7b878ba8152d458457a5e46a255a40d8d081631fc",
+      bytes: 6474315,
     },
   },
 };
@@ -415,8 +419,19 @@ export async function createProjectInternal(opts: CreateOptions, transactionStag
   const zipUrl = archive
     ? archiveDownloadUrl(tpl.repo, effectiveRef, archive.path)
     : `https://codeload.github.com/${tpl.repo}/zip/${ref}`;
-  const res = await fetchWithTimeout(zipUrl, archive ? COMPONENTS_DOWNLOAD_TIMEOUT_MS : DOWNLOAD_TIMEOUT_MS);
-  if (!res.ok) throw new Error(`템플릿 다운로드 실패 (${res.status}) — ref='${effectiveRef}'가 존재하는지 확인하세요: ${zipUrl}`);
+  let res = await fetchWithTimeout(zipUrl, archive ? COMPONENTS_DOWNLOAD_TIMEOUT_MS : DOWNLOAD_TIMEOUT_MS);
+  // v1.26.3: 고정 커밋이 upstream 에서 사라진 경우(2026-12-01 Initializr 저장소가 이력을 다시 써 모든 커밋·태그가 없어짐).
+  //   zip 템플릿은 기본 브랜치에서 받아 **같은 고정 지문으로 검증**한다 — 내용이 같으면 그대로 쓰고, 다르면 아래 지문 검사에서 멈춘다.
+  let pinFallback = false;
+  if (res.status === 404 && !opts.ref && archive) {
+    const alt = await fetchWithTimeout(archiveDownloadUrl(tpl.repo, tpl.branch, archive.path), COMPONENTS_DOWNLOAD_TIMEOUT_MS);
+    if (alt.ok) { res = alt; pinFallback = true; }
+  }
+  if (!res.ok) {
+    if (res.status === 404 && !opts.ref && (archive || tpl.commit))
+      throw new Error(`템플릿 다운로드 실패 (404) — 이 서버 버전이 고정한 커밋(${effectiveRef.slice(0, 7)})이 upstream 저장소(${tpl.repo})에 없습니다. upstream 이 이력을 다시 썼을 수 있습니다 — 서버를 최신 버전으로 올리거나, 검증 없이 최신을 받으려면 ref="${tpl.branch}" 를 주세요: ${zipUrl}`);
+    throw new Error(`템플릿 다운로드 실패 (${res.status}) — ref='${effectiveRef}'가 존재하는지 확인하세요: ${zipUrl}`);
+  }
   const buf = Buffer.from(await res.arrayBuffer());
 
   const customized: string[] = [];
@@ -432,9 +447,10 @@ export async function createProjectInternal(opts: CreateOptions, transactionStag
       if (buf.length !== archive.bytes || actual !== archive.sha256)
         throw new Error(
           `템플릿 zip 지문이 고정값과 다릅니다 (${opts.template}) — 크기 ${buf.length}/${archive.bytes}, sha256 ${actual.slice(0, 12)}…/${archive.sha256.slice(0, 12)}…\n` +
-            `upstream 이 바뀌었는지 sync_egovframe_templates 로 확인하세요: ${zipUrl}`,
+            (pinFallback ? `고정 커밋(${archive.commit.slice(0, 7)})이 upstream 에서 사라져 기본 브랜치(${tpl.branch})의 파일을 받았는데 내용이 다릅니다 — upstream 이 이력을 다시 쓰고 템플릿도 바꿨습니다. 서버를 최신 버전으로 올리거나, 검증 없이 받으려면 ref="${tpl.branch}" 를 주세요` : `upstream 이 바뀌었는지 sync_egovframe_templates 로 확인하세요: ${zipUrl}`),
         );
       archiveVerified = true;
+      if (pinFallback) customized.push(`⚠️ 고정 커밋(${archive.commit.slice(0, 7)})이 upstream 에서 사라져 기본 브랜치(${tpl.branch})에서 받았습니다 — 고정 지문(sha256)과 같은 파일임을 확인했습니다`);
     }
   }
 

@@ -1,6 +1,8 @@
 // node test/update-live.mjs — 5.x 최신 유지(v0.46) 실자산 검증 (CI 통합: 네트워크·Maven·JDK 17 필요)
-//   Initializr 고정 commit 의 공식 web·boot-web 템플릿(parent 5.0.0)으로
-//   (1) 진단: parent 5.0.0 → 5.0.2 자동 1건, 템플릿이 참조하는 바뀐 RTE 동작(실측 고정)
+//   공식 web-sample(Classic)·simple-backend(Boot) 의 5.1.0 갱신 전 고정 커밋(parent 5.0.1, test/pinned-upstream.mjs)으로
+//   (v1.26.3 까지는 Initializr zip 의 web·boot-web(parent 5.0.0)이었다 — 2026-12-01 upstream 이 Initializr 저장소 이력을 다시 써
+//    5.0.x zip 을 받을 곳이 없어졌고 남은 zip 은 모두 5.1.0 이다)
+//   (1) 진단: parent 5.0.1 → 5.0.2 자동 1건, 템플릿이 참조하는 바뀐 RTE 동작(실측 고정)
 //   (2) 의존성 점검(resolve=true) 기준 미만 수와 평가서 공급망 등급을 갱신 전후로 기록(실측 고정)
 //   (3) dryRun 무기록 → fault-injection 롤백 → 적용 → JDK 17 mvn compile(verify) 통과
 //   (4) create_egovframe_project(alignParent=true) 로 만든 프로젝트는 바로 최신이고 compile 통과
@@ -8,6 +10,7 @@
 import { mkdtempSync, rmSync, readFileSync, existsSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { TEMPLATE_COMMITS } from "./pinned-upstream.mjs";
 
 let n = 0;
 function assert(cond, msg) { n++; if (!cond) { console.error("FAIL:", msg); process.exitCode = 1; } else console.log("ok:", msg); }
@@ -16,8 +19,8 @@ const root = mkdtempSync(path.join(tmpdir(), "egovupdate-live-"));
 
 // 실측 고정값(2026-10-15, 5.1.0 은 2026-10-22, Initializr 고정 commit · 의존성 기준 동봉본) — 바뀌면 원인(템플릿·기준·parent)을 확인하고 갱신한다
 const EXPECT = {
-  web: { parent: "egovframe-web-config-parent", changes: ["html-tag-filter", "idgnr-table-lock"], outdated: [6, 4], grade: ["C", "B"], outdated51: 2 },
-  "boot-web": { parent: "egovframe-boot-starter-parent", changes: ["idgnr-table-lock"], outdated: [3, 1], grade: ["C", "B"], outdated51: 0 },
+  "web-sample": { ref: TEMPLATE_COMMITS["web-sample@5.0.1"], parent: "egovframe-web-config-parent", changes: ["html-tag-filter"], outdated: [6, 4], grade: ["C", "B"], outdated51: 2, auto51: 1 },
+  "simple-backend": { ref: TEMPLATE_COMMITS["simple-backend@5.0.1"], parent: "egovframe-boot-starter-parent", changes: [], outdated: [3, 1], grade: ["C", "C"], outdated51: 3, auto51: 2 }, // 5.1.0: parent + JUnit MediaType 보정(테스트 1개)
 };
 
 // v1.6: 5.1.0 은 GitHub 태그 없이 저장소에만 있어 같은 버전 번호로 다시 올라올 수 있다(2026-10-26: web parent 가 Jakarta EE 9 로 재배포).
@@ -36,10 +39,10 @@ const EXPECT = {
 
 try {
   for (const [template, exp] of Object.entries(EXPECT)) {
-    const c = await m.createProject({ template, projectName: `upd-${template}`, groupId: "egovframework.example", outputDir: root, database: "hsql" });
+    const c = await m.createProject({ template, ref: exp.ref, projectName: `upd-${template}`, groupId: "egovframework.example", outputDir: root, database: "hsql" });
     const dir = c.projectPath;
     const r = m.updateProject({ projectDir: dir });
-    assert(r.update.parent?.artifactId === exp.parent && r.update.parent.version === "5.0.0" && r.update.from === "5.0.0", `${template}: 공식 템플릿 parent ${r.update.parent?.version} (최신 ${r.update.to} 미만)`);
+    assert(r.update.parent?.artifactId === exp.parent && r.update.parent.version === "5.0.1" && r.update.from === "5.0.1", `${template}: 공식 템플릿 parent ${r.update.parent?.version} (최신 ${r.update.to} 미만)`);
     assert(r.summary.auto === 1 && r.items.find((i) => i.action === "auto")?.kind === "parent-version", `${template}: 자동 항목 = parent 버전 1건`);
     const ids = r.update.changes.map((x) => x.id).sort();
     assert(ids.join(",") === exp.changes.join(","), `${template}: 템플릿이 참조하는 바뀐 RTE 동작 ${ids.join(", ")}`);
@@ -66,9 +69,9 @@ try {
     assert(a1.grades.supplyChain.grade === exp.grade[1] && a1.grades.supplyChain.score < a0.grades.supplyChain.score, `${template}: 공급망 등급 ${a0.grades.supplyChain.grade}(${a0.grades.supplyChain.score}) → ${a1.grades.supplyChain.grade}(${a1.grades.supplyChain.score})`);
     // v1.3: 저장소에 배포된 5.1.0(GitHub 태그 없음)으로 한 단계 더 — parent 5.1.0, 5.1 기준 판정, JDK 17 compile
     const r51 = m.updateProject({ projectDir: dir, target: "5.1.0" });
-    assert(r51.summary.auto === 1 && r51.items.find((i) => i.action === "auto")?.to?.endsWith(":5.1.0") && r51.notes.some((x) => x.includes("sources jar")), `${template}: target 5.1.0 → parent 5.1.0 자동 1건 + 근거(sources jar) 안내 · 참조 변경 ${r51.update.changes.map((x) => x.id).join(", ") || "없음"}`);
+    assert(r51.summary.auto === exp.auto51 && r51.items.find((i) => i.action === "auto" && i.kind === "parent-version")?.to?.endsWith(":5.1.0") && r51.notes.some((x) => x.includes("sources jar")), `${template}: target 5.1.0 → 자동 ${r51.summary.auto}건(parent 5.1.0 포함, 기대 ${exp.auto51}) + 근거(sources jar) 안내 · 참조 변경 ${r51.update.changes.map((x) => x.id).join(", ") || "없음"}`);
     const ap51 = await m.applyUpdate({ projectDir: dir, target: "5.1.0", dryRun: false });
-    assert(ap51.applied.edits === 1 && /<version>5\.1\.0<\/version>/.test(readFileSync(path.join(dir, "pom.xml"), "utf8")), `${template}: 적용 → parent 5.1.0`);
+    assert(ap51.applied.edits === exp.auto51 && /<version>5\.1\.0<\/version>/.test(readFileSync(path.join(dir, "pom.xml"), "utf8")), `${template}: 적용 → parent 5.1.0`);
     const v51 = await m.verifyUpdate({ projectDir: dir, target: "5.1.0", timeoutMs: 600_000 });
     assert(v51.build.ran && v51.build.success === true, `${template}: 5.1.0 에서 JDK 17 mvn compile 통과(${Math.round((v51.build.durationMs ?? 0) / 1000)}초)${v51.build.success ? "" : ` 오류 ${v51.build.errors}`}`);
     const dep51 = await m.checkDependencies({ projectDir: dir, resolve: true });
@@ -76,7 +79,7 @@ try {
   }
 
   // create alignParent
-  const al = await m.createProject({ template: "boot-web", projectName: "upd-align", groupId: "egovframework.example", outputDir: root, database: "hsql", alignParent: true });
+  const al = await m.createProject({ template: "simple-backend", ref: TEMPLATE_COMMITS["simple-backend@5.0.1"], projectName: "upd-align", groupId: "egovframework.example", outputDir: root, database: "hsql", alignParent: true });
   assert(al.aligned?.length === 1 && al.aligned[0].to.endsWith(":5.0.2") && m.updateProject({ projectDir: al.projectPath }).summary.auto === 0, "create alignParent=true: 생성 직후 parent 5.0.2, 갱신 항목 0");
   const b = await m.runBuild({ projectDir: al.projectPath, goal: "compile", timeoutMs: 600_000 });
   assert(b.success === true, `create alignParent=true: compile 통과`);

@@ -6,14 +6,14 @@
     "url": "https://github.com/EricSeokgon/egovframe-scaffold-mcp",
     "source": "github"
   },
-  "version": "1.26.2",
+  "version": "1.26.3",
   "websiteUrl": "https://github.com/EricSeokgon/egovframe-scaffold-mcp#readme",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "egovframe-scaffold-mcp",
-      "version": "1.26.2",
+      "version": "1.26.3",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"

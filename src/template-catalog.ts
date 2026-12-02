@@ -139,18 +139,23 @@ export function loadTemplateCatalog(): TemplateCatalog {
 export function normalizeInitializrProjects(
   raw: unknown,
 ): Array<{ id: string; displayName: string; category: string; description: string; fileName: string; pomFile: string | null }> {
-  if (!Array.isArray(raw)) throw new Error("Initializr 프로젝트 카탈로그가 배열이 아닙니다");
-  return raw.map((entry, index) => {
+  // v1.26.3: 2026-12-01 부터 upstream 형식이 바뀌었다 — 배열이 아니라 { repository, templates: [{ projectName, versions: [{ version, fileName, pomFile, isLatest }] }] }.
+  //   파일 이름은 최신 버전(isLatest, 없으면 첫 항목)의 것을 쓴다. 예전 배열 형식도 그대로 읽는다.
+  const list = Array.isArray(raw) ? raw : raw && typeof raw === "object" && Array.isArray((raw as { templates?: unknown }).templates) ? (raw as { templates: unknown[] }).templates : null;
+  if (!list) throw new Error("Initializr 프로젝트 카탈로그가 배열도 { templates: [...] } 도 아닙니다");
+  return list.map((entry, index) => {
     const e = entry as Record<string, unknown>;
     const id = typeof e.projectName === "string" ? e.projectName : "";
     if (!id) throw new Error(`Initializr 카탈로그 ${index}번 항목에 projectName 이 없습니다`);
+    const versions = Array.isArray(e.versions) ? (e.versions as Record<string, unknown>[]) : [];
+    const v = versions.find((x) => x && x.isLatest === true) ?? versions[0] ?? e;
     return {
       id,
       displayName: String(e.displayName ?? ""),
       category: String(e.category ?? ""),
       description: String(e.description ?? ""),
-      fileName: String(e.fileName ?? ""),
-      pomFile: e.pomFile ? String(e.pomFile) : null,
+      fileName: String(v.fileName ?? ""),
+      pomFile: v.pomFile ? String(v.pomFile) : null,
     };
   });
 }
