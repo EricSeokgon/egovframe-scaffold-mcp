@@ -52,7 +52,7 @@ try {
 
   // (4) 공식 템플릿 — web·boot-web 은 지문이 고정된 Initializr zip 이라 수치를 고정하고, 저장소 템플릿은 기본 브랜치로 받아
   //     upstream 이 고칠 때마다 달라지므로(2026-11-27 5.1.0 갱신: 인증 인터셉터 → 실행환경 보안, 검증 추가) 소스에서 직접 읽은 값과 대조한다
-  const fixed = { web: [6, "none", 3], "boot-web": [7, "none", 3] };
+  const fixed = { web: [7, "none", 3], "boot-web": [7, "none", 3] }; // Initializr zip(2026-12-01 재고정, 5.1.0) 기준
   const walkFiles = (dir, out = []) => { for (const e of readdirSync(dir, { withFileTypes: true })) { const p = path.join(dir, e.name); if (e.isDirectory()) { if (!["target", "build", "node_modules"].includes(e.name) && !e.name.startsWith(".")) walkFiles(p, out); } else out.push(p); } return out; };
   const noComment = (t, p) => (p.endsWith(".xml") ? t.replace(/<!--[\s\S]*?-->/g, "") : p.endsWith(".java") ? t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "") : t.replace(/^\s*[#!].*$/gm, ""));
   // 독립 판정: 전역 보호 방식을 설정 파일의 흔적으로(점검 도구의 해석을 쓰지 않음)

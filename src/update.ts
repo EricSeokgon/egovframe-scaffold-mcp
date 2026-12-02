@@ -306,6 +306,8 @@ export function updateProject(opts: UpdateOptions): UpdateResult {
     notes.push(L(`5.x 이전 좌표의 프로젝트입니다 — 먼저 target="5.x" 로 전환(migrate_egovframe_project)한 뒤 갱신하세요.`, `This project uses pre-5.x coordinates — migrate it first with target="5.x" (migrate_egovframe_project), then update.`));
     return result([], { from: diag.egovVersion, to: target, parent, changes: [], unreferencedChanges: 0, components: null }, diag.egovVersion && /^4\./.test(diag.egovVersion) ? "4.x" : "3.x");
   }
+  // v1.26.3: 프로젝트가 목표보다 높으면(5.1.0 템플릿으로 만든 프로젝트에 기본 목표 5.0.2) 내리지 않는다 — 계획 항목은 원래도 올리는 것만 만든다
+  if (from && versionBelow(target, from) === true) notes.push(L(`이 프로젝트의 RTE 버전(${from})이 ${opts.target ? "지정한" : "기본"} 목표(${target})보다 높습니다 — 내리는 갱신은 하지 않습니다. 목표 ${target} 기준으로는 바꿀 것이 없습니다.`, `This project's RTE version (${from}) is higher than the ${opts.target ? "given" : "default"} target (${target}) — downgrades are not performed; nothing to change for target ${target}.`));
   if (!from) notes.push(L("빌드 파일에서 5.x RTE 버전(parent·버전 속성·의존성)을 찾지 못했습니다 — 변경 API 참조는 구간 전체(5.0.0 이후)로 봅니다.", "No 5.x RTE version (parent, version property or dependency) found in the build files — changed-API references are checked over the whole range (since 5.0.0)."));
 
   // 바뀐 API·동작 참조(manual)

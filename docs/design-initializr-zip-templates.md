@@ -41,6 +41,15 @@ v0.26.0의 통합 카탈로그(`catalog/templates.json`)는 공식 프로젝트 
 
 v1.4 에서 고정 commit 을 Initializr v5.0.7 태그(`2fad921`)로 옮겼습니다. 조달하는 zip 12종의 LFS 포인터(sha256·크기)는 이전 고정(`f8f5725`)과 같고, v5.0.7 에서 바뀐 zip 은 이 도구가 저장소에서 직접 받는 `egovframe-msa-common-components` 뿐입니다. 동봉 설정 템플릿도 같은 commit 으로 다시 생성했습니다(`transaction/datasource-java`·`jpa-java`·`jta-java` 의 `txAdvisor` bean 이 트랜잭션 매니저를 받도록 바뀜).
 
+## 이력 재작성(2026-12-01)과 대응 (v1.26.3)
+
+upstream 이 2026-12-01 에 Initializr 저장소를 커밋 하나("First Commit", `075a524`)로 다시 만들었습니다. 예전 커밋과 태그가 모두 없어져, 커밋으로 고정한 LFS 주소(`media.githubusercontent.com/media/<repo>/<commit>/…`)가 404 가 됐습니다 — 커밋 고정은 "내용이 바뀌지 않는다"는 보장이지 "언제까지나 받을 수 있다"는 보장이 아니었습니다.
+
+- **재고정**: zip 12종을 새 커밋의 LFS 지문으로. 내용은 5.1.0 입니다(5.0.x zip 은 upstream 에 남아 있지 않음).
+- **대비**: 고정 커밋이 404 면 기본 브랜치(`main`)의 같은 경로를 받아 **같은 고정 지문으로 검증**합니다. 이력만 다시 쓰고 파일은 그대로면 계속 동작하고(응답에 안내), 파일도 바뀌었으면 "이력을 다시 썼고 템플릿도 바뀌었다 — 서버를 올리거나 `ref="main"`" 오류로 멈춥니다. 검증 없이 조용히 다른 내용을 받는 일은 없습니다.
+- **프로젝트 목록 형식**: `templates-projects.json` 이 배열에서 `{ repository, templates: [{ projectName, latestVersion, versions: [...] }] }` 로 바뀌었습니다. 최신 버전(`isLatest`)의 파일 이름을 쓰고 예전 형식도 읽습니다. 새 형식은 4.3.2 를 `egovframe-templates-download` 저장소의 릴리스 자산(sha256 포함)으로 가리킵니다 — 버전별 조달은 v1.27 에서 검토합니다.
+- **남은 위험**: 저장소 템플릿(codeload, 커밋 고정)도 같은 일을 겪을 수 있습니다. 그때는 받을 수 있는 다른 주소가 없어 오류로 알립니다. 폐쇄망 번들을 만들어 둔 환경은 영향이 없습니다.
+
 ## 필요한 네트워크
 
 기존 `codeload.github.com`·`raw.githubusercontent.com` 에 더해 zip 본문을 받는 `media.githubusercontent.com` 이 필요합니다.

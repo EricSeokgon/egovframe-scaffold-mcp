@@ -80,7 +80,7 @@ npx -y egovframe-scaffold-mcp secure --project . --sarif-path egovframe-secure.s
 3. `reassemble_egovframe_components(projectDir, apply=true)` — 복사해 둔 공통컴포넌트 소스를 v5.0.7 로 바꾸고, 직접 수정한 부분은 패치로 남깁니다. `reapply=true` 면 충돌 없는 수정은 3-way 병합으로 자동으로 다시 붙이고 충돌만 작업 목록에 남깁니다.
 4. `migrate_egovframe_project(projectDir, apply=true, verify=true)` — 적용하고 컴파일해 오류를 수동 항목과 연결합니다. 백업과 작업 목록이 남습니다.
 
-이미 5.x 라면 `migrate_egovframe_project(target="5.0.2")` 가 parent·RTE 버전을 최신 5.0.x 로 맞춥니다. 공식 Initializr 템플릿도 parent 가 5.0.0·5.0.1 로 나오므로 새 프로젝트에도 `create_egovframe_project(alignParent=true)` 로 같은 갱신을 적용할 수 있습니다.
+이미 5.x 라면 `migrate_egovframe_project(target="5.0.2")` 가 parent·RTE 버전을 최신 5.0.x 로 맞춥니다. 공식 템플릿은 2026-11 말부터 parent 5.1.0 으로 나옵니다(v1.26.3 — 그 전 버전의 서버가 만든 프로젝트는 5.0.0·5.0.1). 5.0.x 프로젝트라면 새 프로젝트에도 `create_egovframe_project(alignParent=true)` 로 같은 갱신을 적용할 수 있습니다.
 
 **납품 전에 점검하기**
 
@@ -183,7 +183,7 @@ MCP 리소스(`egovframe://catalog/...`)로 카탈로그를 도구 호출 없이
 
 ## 지원 범위와 제약
 
-- 공식 자산에 고정됩니다: 공통컴포넌트 v5.0.7, Initializr 템플릿 22종(commit·sha256 고정), 저장소 템플릿 10종(v1.26.2 부터 커밋 고정 — 2026-11-27 의 5.1.0 갱신 커밋, 최신은 `ref="main"`), RTE 5.0.2 규칙. 표준프레임워크 5.1.0 은 GitHub 태그 없이 저장소에만 배포된 상태라(2026-10) parent 5.1.0 프로젝트의 의존성 판정과 `target="5.1.0"` 갱신만 지원하고, 그 근거는 저장소 sources jar 비교입니다(기본 목표는 5.0.2). 최신 main 의 변화는 `sync_egovframe_catalog`·`sync_egovframe_templates` 로 확인한 뒤 릴리스에서 반영합니다.
+- 공식 자산에 고정됩니다: 공통컴포넌트 v5.0.7, Initializr 템플릿 22종 중 zip 12종(commit·sha256 고정 — v1.26.3 에서 2026-12-01 의 새 저장소 이력으로 재고정, 내용은 5.1.0), 저장소 템플릿 10종(v1.26.2 부터 커밋 고정 — 2026-11-27 의 5.1.0 갱신 커밋, 최신은 `ref="main"`), RTE 5.0.2 규칙. 표준프레임워크 5.1.0 은 GitHub 태그 없이 저장소에만 배포된 상태라(2026-10) parent 5.1.0 프로젝트의 의존성 판정과 `target="5.1.0"` 갱신만 지원하고, 그 근거는 저장소 sources jar 비교입니다(기본 목표는 5.0.2). 최신 main 의 변화는 `sync_egovframe_catalog`·`sync_egovframe_templates` 로 확인한 뒤 릴리스에서 반영합니다.
 - 기존 `pom.xml`·`web.xml` 의 구조적 병합은 하지 않습니다(프로젝트별 설정 보호). 좌표 탐지와 마커 구간 삽입까지만 합니다.
 - 빌드·테스트·리허설·SBOM(Maven 플러그인)은 로컬의 JDK 와 Maven/Gradle(또는 래퍼)을 씁니다.
 - 5.x 전환 적용은 정적 텍스트 치환입니다. 리플렉션·문자열로 만든 클래스명, 프로젝트 밖 라이브러리 안의 `javax` 는 수동 항목으로 남습니다. 자바 패키지 디렉터리 이동은 하지 않습니다.

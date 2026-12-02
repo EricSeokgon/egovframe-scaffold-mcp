@@ -6,9 +6,9 @@
       "repository": "eGovFramework/egovframe-vscode-initializr",
       "branch": "main",
       "path": "templates/templates-projects.json",
-      "surveyedAt": "2026-09-20",
-      "entries": 22,
-      "sha256": "50394b91144e8d20f0f5d3fb138ab48cad3c3a28818f2906a2f38b07bfb9edef"
+      "surveyedAt": "2026-12-01",
+      "entries": 23,
+      "sha256": "31f7dc08695efe912182ab83ec02daa458b3e8325ec3fb63356c88e39d15d5b7"
     },
     "development": {
       "repository": "eGovFramework/egovframe-development",
@@ -17,7 +17,8 @@
       "surveyedAt": "2026-09-20",
       "categories": 8,
       "wizards": 22,
-      "sha256": "077d3dc0a332a9ef60f06869a3ec4c9c86f517a74168850f715dcc461bea7ff6"
+      "sha256": "077d3dc0a332a9ef60f06869a3ec4c9c86f517a74168850f715dcc461bea7ff6",
+      "unavailableSince": "2026-12-01"
     },
     "mcp": {
       "source": "src/project.ts TEMPLATES",
@@ -25,9 +26,9 @@
     }
   },
   "coverage": {
-    "initializrProjects": 22,
+    "initializrProjects": 23,
     "coveredByMcp": 21,
-    "uncovered": 1,
+    "uncovered": 2,
     "mcpTemplates": 22,
     "mcpOnly": 2
   },
@@ -39,7 +40,8 @@
       "description": "Basic eGovFrame web application project",
       "initializr": {
         "fileName": "egovframe-web.zip",
-        "pomFile": "egovframe-web-pom.xml"
+        "pomFile": "egovframe-web-pom.xml",
+        "version": "5.1.0"
       },
       "mcpTemplate": "web",
       "mcp": {
@@ -48,10 +50,10 @@
         "multiProject": false,
         "archive": {
           "kind": "initializr-zip",
-          "commit": "2fad9212214e83bf23801bce7da37010f54abc8e",
+          "commit": "075a5248e2d82197b8364383709d99cd87bd70ec",
           "path": "templates/projects/examples/egovframe-web.zip",
-          "sha256": "13674f6f76e74e6d70478b7e9ad0689b0f84b5ffc9828a49f8b511dc2b3d6b69",
-          "bytes": 15547491
+          "sha256": "b3445cef88d434cf776066f6ad867bcbe84fd0c30b5b4c93f91f7d61425ff32f",
+          "bytes": 1268408
         }
       },
       "note": "빈 웹 프로젝트 골격 — Initializr zip 으로 조달한다. 게시판 샘플인 web-sample(egovframe-web-sample)과는 다른 산출물이라 따로 둔다"
@@ -63,12 +65,14 @@
       "description": "Simple homepage template with basic functionalities",
       "initializr": {
         "fileName": "egovframe-template-simple.zip",
-        "pomFile": "egovframe-template-simple-pom.xml"
+        "pomFile": "egovframe-template-simple-pom.xml",
+        "version": "5.1.0"
       },
       "mcpTemplate": "simple-homepage",
       "mcp": {
         "repository": "eGovFramework/egovframe-simple-homepage-template",
         "branch": "main",
+        "commit": "04b9e2e55f40a107c2dadec205d1632db497db8d",
         "multiProject": false
       }
     },
@@ -79,12 +83,14 @@
       "description": "Portal site template for enterprise applications",
       "initializr": {
         "fileName": "egovframe-template-portal.zip",
-        "pomFile": "egovframe-template-portal-pom.xml"
+        "pomFile": "egovframe-template-portal-pom.xml",
+        "version": "5.1.0"
       },
       "mcpTemplate": "portal-site",
       "mcp": {
         "repository": "eGovFramework/egovframe-portal-site-template",
         "branch": "main",
+        "commit": "b1f8a97f42e913d75fa2b30fbc550ed39a4983d0",
         "multiProject": false
       }
     },
@@ -95,12 +101,14 @@
       "description": "Enterprise business application template",
       "initializr": {
         "fileName": "egovframe-template-enterprise.zip",
-        "pomFile": "egovframe-template-enterprise-pom.xml"
+        "pomFile": "egovframe-template-enterprise-pom.xml",
+        "version": "5.1.0"
       },
       "mcpTemplate": "enterprise-business",
       "mcp": {
         "repository": "eGovFramework/egovframe-enterprise-business-template",
         "branch": "main",
+        "commit": "e45d38d69e68315718f81a13fad6ad76f42a352f",
         "multiProject": false
       }
     },
@@ -111,7 +119,8 @@
       "description": "Comprehensive common-components all-in-one project template",
       "initializr": {
         "fileName": "egovframe-template-common-components.zip",
-        "pomFile": "egovframe-template-common-components-pom.xml"
+        "pomFile": "egovframe-template-common-components-pom.xml",
+        "version": "5.1.0"
       },
       "mcpTemplate": null,
       "mcp": null,
@@ -119,12 +128,13 @@
     },
     {
       "id": "egov-boot-web",
-      "displayName": "Boot Web Project",
+      "displayName": "Boot > Web Project",
       "category": "Boot",
       "description": "Spring Boot based web project",
       "initializr": {
         "fileName": "egovframe-boot-web.zip",
-        "pomFile": "egovframe-boot-web-pom.xml"
+        "pomFile": "egovframe-boot-web-pom.xml",
+        "version": "5.1.0"
       },
       "mcpTemplate": "boot-web",
       "mcp": {
@@ -133,70 +143,77 @@
         "multiProject": false,
         "archive": {
           "kind": "initializr-zip",
-          "commit": "2fad9212214e83bf23801bce7da37010f54abc8e",
+          "commit": "075a5248e2d82197b8364383709d99cd87bd70ec",
           "path": "templates/projects/examples/egovframe-boot-web.zip",
-          "sha256": "1284019f991f0676683dc1b19e9133318e50f18092505e0c1635ef1336bd1f6c",
-          "bytes": 15551650
+          "sha256": "40b6993f7bf29c5e466f42fdd211987830c66c90fc6a4a3413b5bbb10764d123",
+          "bytes": 1238967
         }
       },
       "note": "단독 공식 저장소가 없어 Initializr 의 zip(Git LFS)을 commit·sha256 고정으로 조달한다"
     },
     {
       "id": "egov-boot-simple-backend",
-      "displayName": "Boot Template > Simple Homepage (Backend)",
+      "displayName": "Boot > Simple Homepage (Backend)",
       "category": "Boot",
       "description": "Spring Boot simple homepage backend",
       "initializr": {
         "fileName": "egovframe-boot-simple-backend.zip",
-        "pomFile": "egovframe-boot-simple-backend-pom.xml"
+        "pomFile": "egovframe-boot-simple-backend-pom.xml",
+        "version": "5.1.0"
       },
       "mcpTemplate": "simple-backend",
       "mcp": {
         "repository": "eGovFramework/egovframe-template-simple-backend",
         "branch": "main",
+        "commit": "8194e04822d439e204f0a21f2d2840c7ec0ec807",
         "multiProject": false
       }
     },
     {
       "id": "egov-boot-simple-frontend",
-      "displayName": "Boot Template > Simple Homepage (Frontend)",
+      "displayName": "Boot > Simple Homepage (Frontend)",
       "category": "Boot",
       "description": "React-based frontend for simple homepage",
       "initializr": {
         "fileName": "egovframe-boot-simple-frontend.zip",
-        "pomFile": null
+        "pomFile": null,
+        "version": "5.1.0"
       },
       "mcpTemplate": "simple-react",
       "mcp": {
         "repository": "eGovFramework/egovframe-template-simple-react",
         "branch": "main",
+        "commit": "48520d5c729f63f8a6a908067de4c97fe3bb39ba",
         "multiProject": false
       }
     },
     {
       "id": "egov-msa-boot-common-components",
-      "displayName": "MSA Boot Template > Common Components (KRDS)",
+      "displayName": "MSA > Common Components",
       "category": "MSA",
       "description": "MSA common components with KRDS integration",
       "initializr": {
         "fileName": "egovframe-msa-common-components.zip",
-        "pomFile": null
+        "pomFile": null,
+        "version": "5.1.0"
       },
       "mcpTemplate": "msa-common-components",
       "mcp": {
         "repository": "eGovFramework/egovframe-msa-common-components",
         "branch": "main",
+        "commit": "74fa45a85e786cdb1ab8e4477091d61f5dc451b0",
         "multiProject": true
       }
     },
     {
       "id": "egov-msa-portal-backend",
-      "displayName": "MSA Boot Template > Portal (Backend)",
+      "displayName": "MSA > Portal (Backend)",
       "category": "MSA",
       "description": "MSA portal backend services",
       "initializr": {
         "fileName": "egovframe-msa-portal-backend.zip",
-        "pomFile": null
+        "pomFile": null,
+        "version": "5.1.0"
       },
       "mcpTemplate": "msa-portal-backend",
       "mcp": {
@@ -205,22 +222,23 @@
         "multiProject": true,
         "archive": {
           "kind": "initializr-zip",
-          "commit": "2fad9212214e83bf23801bce7da37010f54abc8e",
+          "commit": "075a5248e2d82197b8364383709d99cd87bd70ec",
           "path": "templates/projects/examples/egovframe-msa-portal-backend.zip",
-          "sha256": "dd8e7563c6eb981c4ad6641f68bf9473badccac10164f51c8357b217c64fdd1d",
-          "bytes": 1101491
+          "sha256": "628f7344aa34d40a6056bd6c2f5cfcc490aaa176ba6ff4b4f8f4804f9b6b966a",
+          "bytes": 1064185
         }
       },
       "note": "단독 공식 저장소가 없어 Initializr 의 zip(Git LFS)을 commit·sha256 고정으로 조달한다"
     },
     {
       "id": "egov-msa-portal-frontend",
-      "displayName": "MSA Boot Template > Portal (Frontend)",
+      "displayName": "MSA > Portal (Frontend)",
       "category": "MSA",
       "description": "MSA portal frontend application",
       "initializr": {
         "fileName": "egovframe-msa-portal-frontend.zip",
-        "pomFile": null
+        "pomFile": null,
+        "version": "5.1.0"
       },
       "mcpTemplate": "msa-portal-frontend",
       "mcp": {
@@ -229,22 +247,37 @@
         "multiProject": true,
         "archive": {
           "kind": "initializr-zip",
-          "commit": "2fad9212214e83bf23801bce7da37010f54abc8e",
+          "commit": "075a5248e2d82197b8364383709d99cd87bd70ec",
           "path": "templates/projects/examples/egovframe-msa-portal-frontend.zip",
-          "sha256": "022b3615d7140f05361f09ce54024284b3be072a0f6f355ecd6738c71bb9e8e0",
-          "bytes": 6562922
+          "sha256": "b711fec0ed550c39e1a345f7b878ba8152d458457a5e46a255a40d8d081631fc",
+          "bytes": 6474315
         }
       },
       "note": "단독 공식 저장소가 없어 Initializr 의 zip(Git LFS)을 commit·sha256 고정으로 조달한다"
     },
     {
+      "id": "egov-modulith-common-components",
+      "displayName": "Modulith > Common Components",
+      "category": "Modulith",
+      "description": "Spring Modulith based modular monolith common components project",
+      "initializr": {
+        "fileName": "egovframe-modulith-common-components.zip",
+        "pomFile": "egovframe-modulith-common-components-pom.xml",
+        "version": "5.1.0"
+      },
+      "mcpTemplate": null,
+      "mcp": null,
+      "note": "2026-12-01 Initializr 에 새로 생긴 모듈리스 공통컴포넌트 — 아직 MCP 템플릿으로 조달하지 않는다(v1.27 에서 검토)"
+    },
+    {
       "id": "egov-mobile-web",
-      "displayName": "Mobile Web Project",
+      "displayName": "Mobile > Web Project",
       "category": "Mobile",
       "description": "Mobile web application project",
       "initializr": {
         "fileName": "egovframe-mobile-web.zip",
-        "pomFile": "egovframe-mobile-web-pom.xml"
+        "pomFile": "egovframe-mobile-web-pom.xml",
+        "version": "5.1.0"
       },
       "mcpTemplate": "mobile-web",
       "mcp": {
@@ -253,22 +286,23 @@
         "multiProject": false,
         "archive": {
           "kind": "initializr-zip",
-          "commit": "2fad9212214e83bf23801bce7da37010f54abc8e",
+          "commit": "075a5248e2d82197b8364383709d99cd87bd70ec",
           "path": "templates/projects/examples/egovframe-mobile-web.zip",
-          "sha256": "b1ebcf172a775fada2418509a61b51914709eeb803ca6d03ef1bba766c9bc57b",
-          "bytes": 359099
+          "sha256": "81309ef214bd4c5570ab594f6b2d3d810e36277fb939fe769b902adb971c9c03",
+          "bytes": 1270604
         }
       },
       "note": "단독 공식 저장소가 없어 Initializr 의 zip(Git LFS)을 commit·sha256 고정으로 조달한다"
     },
     {
       "id": "egov-mobile-common-components",
-      "displayName": "Mobile Common Components Project",
+      "displayName": "Mobile > Common Components",
       "category": "Mobile",
       "description": "Mobile template common-components project with hybrid app support",
       "initializr": {
         "fileName": "egovframe-mobile-common-components.zip",
-        "pomFile": "egovframe-mobile-common-components-pom.xml"
+        "pomFile": "egovframe-mobile-common-components-pom.xml",
+        "version": "5.1.0"
       },
       "mcpTemplate": "mobile-common-components",
       "mcp": {
@@ -277,38 +311,41 @@
         "multiProject": false,
         "archive": {
           "kind": "initializr-zip",
-          "commit": "2fad9212214e83bf23801bce7da37010f54abc8e",
+          "commit": "075a5248e2d82197b8364383709d99cd87bd70ec",
           "path": "templates/projects/examples/egovframe-mobile-common-components.zip",
-          "sha256": "0c0abe6922042e940221ea05f94868dac293ba4d2315d17fdc16d26ef23b42c0",
-          "bytes": 10696748
+          "sha256": "d6e983925a86d1f75b11cb60f0ff6da3f6c2e2c5977b14f6f9d59077664150e3",
+          "bytes": 6999225
         }
       },
       "note": "단독 공식 저장소가 없어 Initializr 의 zip(Git LFS)을 commit·sha256 고정으로 조달한다"
     },
     {
       "id": "egov-mobile-deviceapi",
-      "displayName": "DeviceAPI Web Project",
+      "displayName": "Mobile > DeviceAPI Web Project",
       "category": "Mobile",
       "description": "Device API integration web project",
       "initializr": {
         "fileName": "egovframe-mobile-deviceapi.zip",
-        "pomFile": "egovframe-mobile-deviceapi-pom.xml"
+        "pomFile": "egovframe-mobile-deviceapi-pom.xml",
+        "version": "5.1.0"
       },
       "mcpTemplate": "mobile-device-api",
       "mcp": {
         "repository": "eGovFramework/egovframe-mobile-device-api",
         "branch": "main",
+        "commit": "98972afa50d74b95bfb851e3dcf31d88446a1044",
         "multiProject": true
       }
     },
     {
-      "id": "egov-boot-batch-scheduler-file",
-      "displayName": "Boot Batch Template > Scheduler (File)",
+      "id": "egov-boot-batch-file-scheduler",
+      "displayName": "Boot Batch > Scheduler (File)",
       "category": "Batch",
       "description": "File-based batch scheduler project",
       "initializr": {
         "fileName": "egovframe-boot-batch-file-scheduler.zip",
-        "pomFile": "egovframe-boot-batch-file-scheduler-pom.xml"
+        "pomFile": "egovframe-boot-batch-file-scheduler-pom.xml",
+        "version": "5.1.0"
       },
       "mcpTemplate": "batch-file-scheduler",
       "mcp": {
@@ -317,22 +354,23 @@
         "multiProject": false,
         "archive": {
           "kind": "initializr-zip",
-          "commit": "2fad9212214e83bf23801bce7da37010f54abc8e",
+          "commit": "075a5248e2d82197b8364383709d99cd87bd70ec",
           "path": "templates/projects/examples/egovframe-boot-batch-file-scheduler.zip",
-          "sha256": "407b09f3c678f8bd96c5da7aa38fe574622a1b507a676d3937c1a8cafafb95d1",
-          "bytes": 714016
+          "sha256": "ec6972b4f298247c68e2fc0532bbe50b4ae4da83ef31fd89854772cec157e78a",
+          "bytes": 42744
         }
       },
       "note": "단독 공식 저장소가 없어 Initializr 의 zip(Git LFS)을 commit·sha256 고정으로 조달한다"
     },
     {
-      "id": "egov-boot-batch-commandline-file",
-      "displayName": "Boot Batch Template > CommandLine (File)",
+      "id": "egov-boot-batch-file-commandline",
+      "displayName": "Boot Batch > CommandLine (File)",
       "category": "Batch",
       "description": "File-based command line batch project",
       "initializr": {
         "fileName": "egovframe-boot-batch-file-commandline.zip",
-        "pomFile": "egovframe-boot-batch-file-commandline-pom.xml"
+        "pomFile": "egovframe-boot-batch-file-commandline-pom.xml",
+        "version": "5.1.0"
       },
       "mcpTemplate": "batch-file-commandline",
       "mcp": {
@@ -341,22 +379,23 @@
         "multiProject": false,
         "archive": {
           "kind": "initializr-zip",
-          "commit": "2fad9212214e83bf23801bce7da37010f54abc8e",
+          "commit": "075a5248e2d82197b8364383709d99cd87bd70ec",
           "path": "templates/projects/examples/egovframe-boot-batch-file-commandline.zip",
-          "sha256": "c51352a2b4ce41ed64f0a0f543c5319164dcc16ac32f853bac44f1ee166535cc",
-          "bytes": 713252
+          "sha256": "a1a9468a55d8401c084bbcc5ff3d12c402457964a9e22dce2ab04bf75ab15cad",
+          "bytes": 41036
         }
       },
       "note": "단독 공식 저장소가 없어 Initializr 의 zip(Git LFS)을 commit·sha256 고정으로 조달한다"
     },
     {
-      "id": "egov-boot-batch-web-file",
-      "displayName": "Boot Batch Template > Web (File)",
+      "id": "egov-boot-batch-file-web",
+      "displayName": "Boot Batch > Web (File)",
       "category": "Batch",
       "description": "File-based web batch project",
       "initializr": {
         "fileName": "egovframe-boot-batch-file-web.zip",
-        "pomFile": "egovframe-boot-batch-file-web-pom.xml"
+        "pomFile": "egovframe-boot-batch-file-web-pom.xml",
+        "version": "5.1.0"
       },
       "mcpTemplate": "batch-file-web",
       "mcp": {
@@ -365,22 +404,23 @@
         "multiProject": false,
         "archive": {
           "kind": "initializr-zip",
-          "commit": "2fad9212214e83bf23801bce7da37010f54abc8e",
+          "commit": "075a5248e2d82197b8364383709d99cd87bd70ec",
           "path": "templates/projects/examples/egovframe-boot-batch-file-web.zip",
-          "sha256": "15b75e445cfd9dd0162dbf23034937acb6cac4cd25af45cc162b55ef91a7a1c8",
-          "bytes": 1465409
+          "sha256": "c5edb9dc968c2a5e2001e3ff198c77d9e960241f3e3857825afbc85f1b7aa94c",
+          "bytes": 57104
         }
       },
       "note": "단독 공식 저장소가 없어 Initializr 의 zip(Git LFS)을 commit·sha256 고정으로 조달한다"
     },
     {
-      "id": "egov-boot-batch-scheduler-db",
-      "displayName": "Boot Batch Template > Scheduler (DB)",
+      "id": "egov-boot-batch-db-scheduler",
+      "displayName": "Boot Batch > Scheduler (DB)",
       "category": "Batch",
       "description": "Database-based batch scheduler project",
       "initializr": {
         "fileName": "egovframe-boot-batch-db-scheduler.zip",
-        "pomFile": "egovframe-boot-batch-db-scheduler-pom.xml"
+        "pomFile": "egovframe-boot-batch-db-scheduler-pom.xml",
+        "version": "5.1.0"
       },
       "mcpTemplate": "batch-db-scheduler",
       "mcp": {
@@ -389,22 +429,23 @@
         "multiProject": false,
         "archive": {
           "kind": "initializr-zip",
-          "commit": "2fad9212214e83bf23801bce7da37010f54abc8e",
+          "commit": "075a5248e2d82197b8364383709d99cd87bd70ec",
           "path": "templates/projects/examples/egovframe-boot-batch-db-scheduler.zip",
-          "sha256": "b0cb160b252325eb6c29c93d978a5026913d377339e15c5551f615ca0cd2b7e7",
-          "bytes": 712628
+          "sha256": "776b513e7f5031d057521e4e59bf6387fa614f596b74e6b8f7bb47f9e4e95fa4",
+          "bytes": 41796
         }
       },
       "note": "단독 공식 저장소가 없어 Initializr 의 zip(Git LFS)을 commit·sha256 고정으로 조달한다"
     },
     {
-      "id": "egov-boot-batch-commandline-db",
-      "displayName": "Boot Batch Template > CommandLine (DB)",
+      "id": "egov-boot-batch-db-commandline",
+      "displayName": "Boot Batch > CommandLine (DB)",
       "category": "Batch",
       "description": "Database-based command line batch project",
       "initializr": {
         "fileName": "egovframe-boot-batch-db-commandline.zip",
-        "pomFile": "egovframe-boot-batch-db-commandline-pom.xml"
+        "pomFile": "egovframe-boot-batch-db-commandline-pom.xml",
+        "version": "5.1.0"
       },
       "mcpTemplate": "batch-db-commandline",
       "mcp": {
@@ -413,22 +454,23 @@
         "multiProject": false,
         "archive": {
           "kind": "initializr-zip",
-          "commit": "2fad9212214e83bf23801bce7da37010f54abc8e",
+          "commit": "075a5248e2d82197b8364383709d99cd87bd70ec",
           "path": "templates/projects/examples/egovframe-boot-batch-db-commandline.zip",
-          "sha256": "0de452a317f939f37867f66d293d8e6879fd868aa89c3ad1cc7a07c2b1c0ffd9",
-          "bytes": 1440218
+          "sha256": "6b764339b9f715a5d8232e8ca2ffc13d8d2775b3ab5e33ee5b2ffffcbe4c4b94",
+          "bytes": 40134
         }
       },
       "note": "단독 공식 저장소가 없어 Initializr 의 zip(Git LFS)을 commit·sha256 고정으로 조달한다"
     },
     {
-      "id": "egov-boot-batch-web-db",
-      "displayName": "Boot Batch Template > Web (DB)",
+      "id": "egov-boot-batch-db-web",
+      "displayName": "Boot Batch > Web (DB)",
       "category": "Batch",
       "description": "Database-based web batch project",
       "initializr": {
         "fileName": "egovframe-boot-batch-db-web.zip",
-        "pomFile": "egovframe-boot-batch-db-web-pom.xml"
+        "pomFile": "egovframe-boot-batch-db-web-pom.xml",
+        "version": "5.1.0"
       },
       "mcpTemplate": "batch-db-web",
       "mcp": {
@@ -437,10 +479,10 @@
         "multiProject": false,
         "archive": {
           "kind": "initializr-zip",
-          "commit": "2fad9212214e83bf23801bce7da37010f54abc8e",
+          "commit": "075a5248e2d82197b8364383709d99cd87bd70ec",
           "path": "templates/projects/examples/egovframe-boot-batch-db-web.zip",
-          "sha256": "e229849102dee90fe7605107d9a4122425b67ddf2aa1bbc41b01af42bbc9e0c9",
-          "bytes": 1470738
+          "sha256": "c4a0600e2ffc587f118c6400ecc2d200e21f1a4fe9299a79797b713dab6a2e5d",
+          "bytes": 62119
         }
       },
       "note": "단독 공식 저장소가 없어 Initializr 의 zip(Git LFS)을 commit·sha256 고정으로 조달한다"
@@ -452,12 +494,14 @@
       "description": "RAG Project Using Spring AI and Redis Stack",
       "initializr": {
         "fileName": "egovframe-ai-rag-springai.zip",
-        "pomFile": "egovframe-ai-rag-springai-pom.xml"
+        "pomFile": "egovframe-ai-rag-springai-pom.xml",
+        "version": "5.1.0"
       },
       "mcpTemplate": "ai-rag",
       "mcp": {
         "repository": "eGovFramework/egovframe-ai-rag",
         "branch": "main",
+        "commit": "9fec32d2bdf5f20d1e8744cfd44c12bb73b10160",
         "multiProject": true
       },
       "note": "MCP 의 ai-rag 는 spring-ai·langchain4j 두 모듈을 함께 담은 멀티 프로젝트라 Initializr 의 두 항목이 같은 템플릿에 대응한다"
@@ -469,12 +513,14 @@
       "description": "RAG Project Using Langchain4j and PostgreSQL",
       "initializr": {
         "fileName": "egovframe-ai-rag-langchain4j.zip",
-        "pomFile": "egovframe-ai-rag-langchain4j-pom.xml"
+        "pomFile": "egovframe-ai-rag-langchain4j-pom.xml",
+        "version": "5.1.0"
       },
       "mcpTemplate": "ai-rag",
       "mcp": {
         "repository": "eGovFramework/egovframe-ai-rag",
         "branch": "main",
+        "commit": "9fec32d2bdf5f20d1e8744cfd44c12bb73b10160",
         "multiProject": true
       },
       "note": "MCP 의 ai-rag 는 spring-ai·langchain4j 두 모듈을 함께 담은 멀티 프로젝트라 Initializr 의 두 항목이 같은 템플릿에 대응한다"
@@ -485,6 +531,7 @@
       "id": "web-sample",
       "repository": "eGovFramework/egovframe-web-sample",
       "branch": "main",
+      "commit": "6e2493d4854118c4e36887424a53c361cc6a77f5",
       "multiProject": false,
       "note": "게시판 샘플 저장소. Initializr 의 egov-web(빈 골격)은 MCP 의 web 템플릿에 대응한다"
     },
@@ -492,6 +539,7 @@
       "id": "msa-edu",
       "repository": "eGovFramework/egovframe-msa-edu",
       "branch": "main",
+      "commit": "e9189d46643ec94b0b0521c7dfdebf69f18820e9",
       "multiProject": true,
       "note": "Initializr 카탈로그에 없는 MCP 단독 템플릿(클라우드 네이티브 교육용 멀티 프로젝트)"
     }

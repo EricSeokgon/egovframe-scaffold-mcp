@@ -40,7 +40,7 @@ try {
     else { if (ch === "\\") i++; else if ((st === "str" && ch === '"') || (st === "chr" && ch === "'")) st = "code"; else if (ch === "\n") { st = "code"; out += ch; } } }
     return out; };
   const countCatch = (dir) => { let c = 0; const walk = (d) => { for (const e of readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) { if (!["target", "build", "node_modules"].includes(e.name) && !e.name.startsWith(".")) walk(p); } else if (e.name.endsWith(".java")) for (const ln of codeOnly(readFileSync(p, "utf8")).split(/\r?\n/)) if (CATCH_RE.test(ln)) c++; } }; walk(dir); return c; };
-  const expected = { web: [null, "fail→fail", 1], "boot-web": [null, "fail→fail", 1], "simple-backend": [null, "pass→fail", 1], "simple-homepage": [null, "pass→pass", 1], "portal-site": [null, "pass→fail", 1], "enterprise-business": [null, "pass→fail", 1] };
+  const expected = { web: [null, "pass→pass", 1], "boot-web": [null, "fail→fail", 1], "simple-backend": [null, "pass→fail", 1], "simple-homepage": [null, "pass→pass", 1], "portal-site": [null, "pass→fail", 1], "enterprise-business": [null, "pass→fail", 1] };
   for (const t of Object.keys(expected)) {
     const c = await m.createProject({ template: t, projectName: `rp-${t}`, groupId: "egovframework.example", outputDir: root, database: "hsql" });
     const dir = c.projectPath; dirs.push(dir);

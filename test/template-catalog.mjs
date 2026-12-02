@@ -56,6 +56,15 @@ const expectedOnly = Object.keys(TEMPLATES).filter((id) => !mapped.has(id)).sort
 check(() => assert.deepEqual(catalog.mcpOnly.map((m) => m.id).sort(), expectedOnly));
 
 // coverage 숫자는 projects 로부터 계산된 값과 같아야 한다
+// v1.26.3: 2026-12-01 부터의 upstream 형식({ repository, templates: [{ versions }] }) — 최신 버전의 파일 이름을 쓴다. 예전 배열 형식도 읽는다
+check(() => {
+  const v2 = normalizeInitializrProjects({ description: "x", repository: { owner: "eGovFramework" }, templates: [
+    { templateId: "web-project", displayName: "Web Project", category: "Web", description: "d", projectName: "egov-web", latestVersion: "5.1.0", versions: [{ version: "4.3.2", fileName: "old.zip", pomFile: "old-pom.xml", isLatest: false }, { version: "5.1.0", fileName: "egovframe-web.zip", pomFile: "egovframe-web-pom.xml", isLatest: true }] },
+    { displayName: "No pom", category: "Boot", description: "", projectName: "egov-x", versions: [{ version: "5.1.0", fileName: "x.zip" }] },
+  ] });
+  assert.deepEqual(v2, [{ id: "egov-web", displayName: "Web Project", category: "Web", description: "d", fileName: "egovframe-web.zip", pomFile: "egovframe-web-pom.xml" }, { id: "egov-x", displayName: "No pom", category: "Boot", description: "", fileName: "x.zip", pomFile: null }]);
+  assert.deepEqual(normalizeInitializrProjects([{ projectName: "egov-web", displayName: "W", category: "Web", description: "", fileName: "a.zip", pomFile: "" }]), [{ id: "egov-web", displayName: "W", category: "Web", description: "", fileName: "a.zip", pomFile: null }]);
+});
 check(() => assert.equal(catalog.coverage.initializrProjects, catalog.projects.length));
 check(() => assert.equal(catalog.coverage.coveredByMcp, catalog.projects.filter((p) => p.mcpTemplate).length));
 check(() => assert.equal(catalog.coverage.uncovered, catalog.projects.filter((p) => !p.mcpTemplate).length));
@@ -82,7 +91,7 @@ const normalized = normalizeInitializrProjects(rawUpstream);
 check(() => assert.equal(normalized.length, catalog.projects.length));
 check(() => assert.equal(normalized[0].id, catalog.projects[0].id));
 check(() => assert.equal(normalized[0].pomFile, catalog.projects[0].initializr.pomFile));
-check(() => assert.throws(() => normalizeInitializrProjects({}), /배열이 아닙니다/));
+check(() => assert.throws(() => normalizeInitializrProjects({}), /배열도 \{ templates: \[\.\.\.\] \} 도 아닙니다/));
 check(() => assert.throws(() => normalizeInitializrProjects([{ displayName: "x" }]), /projectName/));
 
 /* ── 3. 차이 계산 ────────────────────────────────────────── */

@@ -58,29 +58,33 @@
       "mcpTemplate": "mobile-common-components",
       "note": "단독 공식 저장소가 없어 Initializr 의 zip(Git LFS)을 commit·sha256 고정으로 조달한다"
     },
-    "egov-boot-batch-scheduler-file": {
+    "egov-boot-batch-file-scheduler": {
       "mcpTemplate": "batch-file-scheduler",
       "note": "단독 공식 저장소가 없어 Initializr 의 zip(Git LFS)을 commit·sha256 고정으로 조달한다"
     },
-    "egov-boot-batch-commandline-file": {
+    "egov-boot-batch-file-commandline": {
       "mcpTemplate": "batch-file-commandline",
       "note": "단독 공식 저장소가 없어 Initializr 의 zip(Git LFS)을 commit·sha256 고정으로 조달한다"
     },
-    "egov-boot-batch-web-file": {
+    "egov-boot-batch-file-web": {
       "mcpTemplate": "batch-file-web",
       "note": "단독 공식 저장소가 없어 Initializr 의 zip(Git LFS)을 commit·sha256 고정으로 조달한다"
     },
-    "egov-boot-batch-scheduler-db": {
+    "egov-boot-batch-db-scheduler": {
       "mcpTemplate": "batch-db-scheduler",
       "note": "단독 공식 저장소가 없어 Initializr 의 zip(Git LFS)을 commit·sha256 고정으로 조달한다"
     },
-    "egov-boot-batch-commandline-db": {
+    "egov-boot-batch-db-commandline": {
       "mcpTemplate": "batch-db-commandline",
       "note": "단독 공식 저장소가 없어 Initializr 의 zip(Git LFS)을 commit·sha256 고정으로 조달한다"
     },
-    "egov-boot-batch-web-db": {
+    "egov-boot-batch-db-web": {
       "mcpTemplate": "batch-db-web",
       "note": "단독 공식 저장소가 없어 Initializr 의 zip(Git LFS)을 commit·sha256 고정으로 조달한다"
+    },
+    "egov-modulith-common-components": {
+      "mcpTemplate": null,
+      "note": "2026-12-01 Initializr 에 새로 생긴 모듈리스 공통컴포넌트 — 아직 MCP 템플릿으로 조달하지 않는다(v1.27 에서 검토)"
     }
   },
   "mcpOnlyNotes": {

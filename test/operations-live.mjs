@@ -19,7 +19,7 @@ const failed = (r) => r.rules.filter((x) => x.status === "fail").map((x) => x.ru
 try {
   // (1) 템플릿 기대값(2026-11-04 실측)
   const expect = {
-    web: { grade: "C", fail: "console-only-logging,cookie-flags,debug-log-level,embedded-db-in-production,session-timeout" },
+    web: { grade: "B", fail: "console-only-logging,embedded-db-in-production" }, // Initializr zip 5.1.0(2026-12-01 재고정) — 5.0.x 때는 cookie-flags·debug-log-level·session-timeout 도 미달이었음
     "boot-web": { grade: "B", fail: "console-only-logging,devtools-dependency,no-production-profile,session-timeout" },
     "simple-backend": { grade: "C", fail: "devtools-dependency,egov-dev-flags,embedded-db-in-production,pool-size-missing,pool-timeouts-missing,sql-logging-driver,upload-path" },
     "simple-homepage": { grade: "C", fail: "debug-log-level,egov-dev-flags,embedded-db-in-production,pool-timeouts-missing,sql-logging-driver,upload-limits" },

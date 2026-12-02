@@ -37,7 +37,9 @@ try {
     assert(dep.findings.length > 0 && dep.workspace?.modules.length === exp.modules && dep.summary.unversioned === 0 && dep.parent.kind === "boot", `${template}: 모듈별 의존성 ${dep.findings.length}건 · 버전 없음 0 · parent ${dep.parent.version}`);
     info(`${template} 의존성 ${JSON.stringify(dep.summary)}`);
     const up = m.updateProject({ projectDir: dir });
-    assert(up.summary.auto > 0 && up.update.from && up.update.modules?.length === exp.modules, `${template}: 5.x 최신 유지 ${up.update.from} → ${up.update.to} · 자동 ${up.summary.auto} · 수동 ${up.summary.manual}`);
+    // msa-portal-backend 는 Initializr zip(2026-12-01 재고정)이라 이미 5.1.0 — 기본 목표(5.0.2)보다 높으므로 "내리지 않는다"는 안내가 나와야 한다
+    if (/^5\.1\./.test(up.update.from ?? "")) assert(up.summary.auto === 0 && up.update.modules?.length === exp.modules && up.notes.some((x) => x.includes("내리는 갱신은 하지 않습니다")), `${template}: 이미 ${up.update.from} — 기본 목표 ${up.update.to} 로 내리지 않음(자동 0, 안내)`);
+    else assert(up.summary.auto > 0 && up.update.from && up.update.modules?.length === exp.modules, `${template}: 5.x 최신 유지 ${up.update.from} → ${up.update.to} · 자동 ${up.summary.auto} · 수동 ${up.summary.manual}`);
     const sc = await m.checkSecureCoding({ projectDir: dir, maxFindings: 1 });
     assert(sc.byModule?.length === exp.modules, `${template}: 보안약점 모듈 표 ${sc.byModule?.length}행 (합계 ${sc.summary.total})`);
     const a = await m.assessProject({ projectDir: dir });

@@ -25,6 +25,8 @@ export const TEMPLATE_COMMITS = {
   "msa-common-components@5.0.4": "d4c57063d26668a5b1fb4f19a8b9fbdc980b3021",
   /** 실행환경 5.1.0 적용 직전(2026-09-28, parent 5.0.1) — 5.0.x 에서 5.1.0 으로 올리는 갱신 시나리오용 */
   "simple-backend@5.0.1": "dc30c90f0c6ebbb731e8e50f37d511585456909c",
+  /** 5.1.0 갱신 직전(2026-09-29, parent 5.0.1) — Classic war 의 5.0.x 갱신 시나리오용 */
+  "web-sample@5.0.1": "9dc46fdf8cc5c792e11d76da40c92b665a9e7309",
   /** 5.1.0 갱신(2026-11-30) 직전 — Gradle 독립 프로젝트 10개(라이브러리 1), parent 5.0.0 */
   "msa-edu@5.0.0": "8767ea12eca32647ef363adee252ed6e0b466adc",
 };

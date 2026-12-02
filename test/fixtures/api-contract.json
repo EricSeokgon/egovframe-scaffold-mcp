@@ -1,6 +1,6 @@
 {
-  "version": "1.26.2",
-  "base": "1.26.0",
+  "version": "1.26.3",
+  "base": "1.26.2",
   "change": "none",
   "contract": {
     "tools": {
