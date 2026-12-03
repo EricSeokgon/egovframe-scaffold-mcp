@@ -87,7 +87,7 @@ try {
   assert(r.items.filter((i) => i.kind === "rte-change").length === 4 && r.items.filter((i) => i.kind === "rte-change").every((i) => i.action === "manual" && i.to === null && /^\[5\.0\.[12] (API|동작) 변경\]/.test(i.reason)), "rte-change: manual · 사유에 버전·종류");
   assert(r.items.find((i) => i.kind === "rte-change" && i.file === "src/main/java/egovframework/example/A.java")?.line === 2, "A.java 는 파일당 1건, 첫 참조 줄(2)");
   assert(r.update.unreferencedChanges === rules.changes.filter((c) => c.since !== "5.1.0").length - 4, `참조하지 않는 변경 ${r.update.unreferencedChanges}건 별도 집계(5.1.0 변경은 구간 밖)`);
-  assert(r.notes.some((n) => n.includes("5.1.0") && n.includes("GitHub 태그 없음")), "기본 목표 5.0.2 — 저장소의 5.1.0 을 안내");
+  assert(r.notes.some((n) => n.includes("5.1.0") && n.includes("Final 태그는 아직 없음") && n.includes("공식 템플릿")), "기본 목표 5.0.2 — 공식 템플릿이 쓰는 5.1.0 을 안내");
   // v1.3: target 5.1.0 — parent·RTE 를 5.1.0 으로, 5.1.0 변경도 구간에 들어가고 근거를 안내
   write(web, "src/main/java/egovframework/example/S.java", `package egovframework.example;
 import org.egovframe.rte.fdl.cmmn.EgovAbstractServiceImpl;
@@ -95,7 +95,7 @@ class S extends EgovAbstractServiceImpl {}
 `);
   const r51 = updateProject({ projectDir: web, target: "5.1.0" });
   const ids51 = r51.update.changes.map((c) => c.id).sort().join(",");
-  assert(r51.update.to === "5.1.0" && r51.items.some((i) => i.kind === "parent-version" && i.to.endsWith(":5.1.0") && i.reason.includes("GitHub 태그 없음")), "target 5.1.0: parent 5.1.0 (저장소 배포 안내)");
+  assert(r51.update.to === "5.1.0" && r51.items.some((i) => i.kind === "parent-version" && i.to.endsWith(":5.1.0") && i.reason.includes("Final 태그는 아직 없음")), "target 5.1.0: parent 5.1.0 (Final 태그 전 안내)");
   assert(ids51.includes("excel-content-disposition") && ids51.includes("service-biz-exception-helpers") && ids51.includes("excel-formula-injection"), `target 5.1.0: 5.0.x + 5.1.0 변경 참조(${ids51})`);
   assert(r51.notes.some((n) => n.includes("sources jar")), "target 5.1.0: 근거가 저장소 sources jar 임을 알림");
   rmSync(path.join(web, "src/main/java/egovframework/example/S.java"));

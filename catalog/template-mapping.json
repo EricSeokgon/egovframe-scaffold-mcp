@@ -83,8 +83,8 @@
       "note": "단독 공식 저장소가 없어 Initializr 의 zip(Git LFS)을 commit·sha256 고정으로 조달한다"
     },
     "egov-modulith-common-components": {
-      "mcpTemplate": null,
-      "note": "2026-12-01 Initializr 에 새로 생긴 모듈리스 공통컴포넌트 — 아직 MCP 템플릿으로 조달하지 않는다(v1.27 에서 검토)"
+      "mcpTemplate": "modulith-common-components",
+      "note": "2026-12-01 Initializr 에 새로 생긴 모듈리스 공통컴포넌트(Spring Modulith, Boot jar 단일 모듈) — v1.27 부터 zip(Git LFS)을 commit·sha256 고정으로 조달한다"
     }
   },
   "mcpOnlyNotes": {

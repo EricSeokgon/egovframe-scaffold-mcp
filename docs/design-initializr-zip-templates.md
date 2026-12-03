@@ -59,3 +59,9 @@ upstream 이 2026-12-01 에 Initializr 저장소를 커밋 하나("First Commit"
 - 오프라인: 자리표시자 치환(5개·비자리표시자 `######` 보존·parent 보존), globals 경로 판별, URL 구성, 12종 정의 유효성(`npm run test:pom`), LFS 포인터 해석·지문 drift·포인터 오류 보고(`npm run test:template-catalog`)
 - 네트워크: `batch-file-commandline` 실생성(지문 검증·좌표·DbType·zip 루트 보존), 지문 불일치 거부와 무기록, `ref` 지정 시 검증 생략 표시, `msa-portal-backend` dryRun(`npm run test:templates`)
 - 수동: 12종 전부 실생성해 자리표시자 0건 확인, `batch-db-commandline`·`boot-web`·`mobile-web` 은 `mvn compile` 통과
+
+## 13번째 zip 과 고정 지점 표시 (v1.27)
+
+- `modulith-common-components`(Initializr 의 `egov-modulith-common-components`, 2026-12-01 추가)를 같은 방식으로 조달합니다 — 단일 모듈 Boot jar 라 자리표시자 치환·좌표 적용이 그대로 동작하고 `mvn compile` 을 통과합니다(DB 접속은 `application.yml`).
+- zip 템플릿에도 `rteVersion`(전부 5.1.0)·`surveyedAt` 을 두고 응답에 표시합니다. upstream 에 5.0.x zip 이 남아 있지 않으므로 `rteVersion` 으로 5.0.x 를 요청하면 내려받기 전에 오류로 알립니다(5.0.x 를 받을 수 있는 저장소 템플릿 안내).
+- `sync_egovframe_templates` 가 Initializr 기본 브랜치의 커밋과 고정 커밋을 견주고, 고정 커밋의 파일을 아직 받을 수 있는지(이력 재작성 여부) 확인합니다.

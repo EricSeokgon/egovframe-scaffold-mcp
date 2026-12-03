@@ -87,7 +87,7 @@ assert(
   "LFS 다운로드 URL 구성",
 );
 const zipTemplates = Object.entries(TEMPLATES).filter(([, t]) => t.archive);
-assert(zipTemplates.length === 12, `zip 조달 템플릿 12종 — 실제 ${zipTemplates.length}`);
+assert(zipTemplates.length === 13, `zip 조달 템플릿 13종 — 실제 ${zipTemplates.length}`);
 assert(/^[0-9a-f]{40}$/.test(INITIALIZR_COMMIT), "Initializr commit 은 40자 hex 로 고정");
 for (const [id, t] of zipTemplates) {
   const a = t.archive;

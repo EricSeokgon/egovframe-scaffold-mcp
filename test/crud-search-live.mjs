@@ -28,6 +28,15 @@ try {
     m.generateCrud({ projectDir: g, basePackage: "x.y", entityName: "Board", ddl: "CREATE TABLE BOARD (ID INT NOT NULL, TITLE VARCHAR(50), WRITER VARCHAR(50), PRIMARY KEY (ID))", search: ["TITLE", "WRITER"], paging: true, dialect, checkService: false, checkWeb: false });
     writeFileSync(path.join(root, file), readFileSync(find(g, /_mapper\.xml$/), "utf8"));
   }
+  // v1.27: DEFAULT 가 정의된 컬럼 — 값이 없으면 INSERT 에서 빠져 테이블의 DEFAULT 가 적용된다(공식 Initializr CRUD 템플릿과 같은 방식)
+  {
+    const g = path.join(root, "gen-default");
+    spawnSync(process.execPath, ["-e", `require("fs").mkdirSync(${JSON.stringify(g)});require("fs").writeFileSync(${JSON.stringify(path.join(g, "pom.xml"))}, "<project/>")`]);
+    m.generateCrud({ projectDir: g, basePackage: "x.y", entityName: "Ord", ddl: "CREATE TABLE ORD (ID INT NOT NULL, NM VARCHAR(20), STATUS VARCHAR(10) DEFAULT 'NEW' NOT NULL, QTY INT DEFAULT 7, PRIMARY KEY (ID))", checkService: false, checkWeb: false });
+    const xml = readFileSync(find(g, /_mapper\.xml$/), "utf8");
+    assert(xml.includes(`<if test="status != null and status != ''">STATUS,</if>`) && xml.includes(`<if test="qty != null">QTY,</if>`) && /\n\s+NM,\n/.test(xml), "DEFAULT 컬럼만 조건부, 나머지는 그대로 INSERT");
+    writeFileSync(path.join(root, "mapper-default.xml"), xml);
+  }
   writeFileSync(path.join(root, "pom.xml"), `<project xmlns="http://maven.apache.org/POM/4.0.0"><modelVersion>4.0.0</modelVersion><groupId>x</groupId><artifactId>search</artifactId><version>1</version>
 <dependencies><dependency><groupId>org.mybatis</groupId><artifactId>mybatis</artifactId><version>3.5.19</version></dependency><dependency><groupId>org.hsqldb</groupId><artifactId>hsqldb</artifactId><version>2.7.4</version></dependency></dependencies></project>`);
   const cpRun = run(process.env.MAVEN_CMD || (isWin ? "mvn.cmd" : "mvn"), ["-q", "dependency:build-classpath", "-Dmdep.outputFile=cp.txt"], root);
@@ -43,6 +52,26 @@ public class Run {
     for (String mode : new String[]{"MYS", "PGS", "ORA"}) {
       run(mode, "mapper.xml", false);
       run(mode, "ORA".equals(mode) ? "mapper-rownum.xml" : "mapper-limit.xml", true);
+    }
+    runDefault();
+  }
+  static void runDefault() throws Exception {
+    UnpooledDataSource ds = new UnpooledDataSource("org.hsqldb.jdbc.JDBCDriver", "jdbc:hsqldb:mem:dflt", "SA", "");
+    Configuration c = new Configuration(new Environment("e", new JdbcTransactionFactory(), ds));
+    String xml = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("mapper-default.xml")), "UTF-8")
+      .replaceAll("parameterType=\\"[^\\"]+\\"", "parameterType=\\"map\\"").replaceAll("resultMap=\\"[^\\"]+\\"", "resultType=\\"map\\"").replaceAll("(?s)<resultMap.*?</resultMap>", "");
+    new XMLMapperBuilder(new java.io.ByteArrayInputStream(xml.getBytes("UTF-8")), c, "d", c.getSqlFragments()).parse();
+    try (SqlSession s = new SqlSessionFactoryBuilder().build(c).openSession(true)) {
+      s.getConnection().createStatement().execute("CREATE TABLE ORD (ID INT NOT NULL, NM VARCHAR(20), STATUS VARCHAR(10) DEFAULT 'NEW' NOT NULL, QTY INT DEFAULT 7, PRIMARY KEY (ID))");
+      String ns = "x.y.service.impl.OrdMapper.";
+      Map<String,Object> a = new HashMap<>(); a.put("id", 1); a.put("nm", "a"); s.insert(ns + "insertOrd", a);
+      Map<String,Object> b = new HashMap<>(); b.put("id", 2); b.put("nm", null); b.put("status", ""); b.put("qty", null); s.insert(ns + "insertOrd", b);
+      Map<String,Object> d = new HashMap<>(); d.put("id", 3); d.put("nm", "c"); d.put("status", "DONE"); d.put("qty", 3); s.insert(ns + "insertOrd", d);
+      StringBuilder out = new StringBuilder("DEFAULT");
+      try (java.sql.ResultSet rs = s.getConnection().createStatement().executeQuery("SELECT ID, NM, STATUS, QTY FROM ORD ORDER BY ID")) {
+        while (rs.next()) out.append(" r").append(rs.getInt(1)).append("=").append(rs.getString(3)).append("/").append(rs.getInt(4)).append("/").append(rs.getString(2));
+      }
+      System.out.println(out);
     }
   }
   static String ids(List<Map<String,Object>> rows) { StringBuilder b = new StringBuilder(); for (Map<String,Object> r : rows) { Object v = r.get("ID"); if (v == null) v = r.get("id"); b.append(b.length() > 0 ? "," : "").append(v); } return "[" + b + "]"; }
@@ -90,6 +119,9 @@ public class Run {
   console.log(paged.join("\n"));
   const pexp = `${expect} p1=[1,2] p2=[3] s1=[1] s2=[3] scnt=2`;
   assert(paged.length === 3 && paged.every((l) => l.endsWith(pexp)), `v1.8 페이징: LIMIT/OFFSET(MySQL·PostgreSQL 모드)·ROWNUM(Oracle 모드) 결과 동일(${pexp}) — 정렬된 페이지·검색과 함께`);
+  const dflt = (j.stdout || "").split(/\r?\n/).find((l) => l.startsWith("DEFAULT")) ?? "";
+  console.log(dflt);
+  assert(dflt === "DEFAULT r1=NEW/7/a r2=NEW/7/null r3=DONE/3/c", "v1.27 DEFAULT: 값이 없거나 빈 문자열이면 테이블의 DEFAULT, 값을 주면 그 값(DEFAULT 없는 컬럼의 null 은 그대로 NULL)");
 } catch (e) {
   console.error(e instanceof Error ? e.stack : e);
   process.exitCode = 1;

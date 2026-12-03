@@ -2,4 +2,4 @@
 
 이 디렉터리의 `.hbs` 템플릿은 [eGovFramework/egovframe-vscode-initializr](https://github.com/eGovFramework/egovframe-vscode-initializr)
 저장소의 `templates/config/` 에서 가져온 것으로, Apache License 2.0 으로 배포됩니다.
-고정 commit: `2fad9212214e83bf23801bce7da37010f54abc8e`. 수정하지 않고 그대로 동봉하며, `scripts/generate-config-catalog.mjs` 로 갱신합니다.
+고정 commit: `075a5248e2d82197b8364383709d99cd87bd70ec`. 수정하지 않고 그대로 동봉하며, `scripts/generate-config-catalog.mjs` 로 갱신합니다.

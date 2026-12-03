@@ -5,7 +5,7 @@ import * as path from "node:path";
 import { withDirectoryTransaction } from "./file-transaction.js";
 import { createHash } from "node:crypto";
 import { COMPONENTS_DOWNLOAD_TIMEOUT_MS, DOWNLOAD_TIMEOUT_MS, fetchWithTimeout } from "./shared.js";
-import { applyTextEdits } from "./migrate.js";
+import { applyTextEdits, versionBelow } from "./migrate.js";
 import { loadUpdateRules, planPomUpdate, provisionalOf, recommendedVersion } from "./update.js";
 import { planJunit6Items } from "./request-matcher.js";
 
@@ -37,6 +37,9 @@ export interface TemplateArchive {
   bytes: number;
 }
 
+/** 템플릿 고정 지점 하나 */
+export interface TemplatePin { commit: string; rteVersion: string; surveyedAt: string }
+
 export interface TemplateDefinition {
   repo: string;
   branch: string;
@@ -45,6 +48,12 @@ export interface TemplateDefinition {
    * 기본 브랜치를 그대로 받으면 upstream 의 그날 상태가 들어와 같은 명령이 날마다 다른 프로젝트를 만든다.
    */
   commit?: string;
+  /** v1.27: 고정한 템플릿의 표준프레임워크 실행환경(RTE) 버전 — 프런트엔드 전용 템플릿은 없음 */
+  rteVersion?: string;
+  /** v1.27: 고정 커밋·지문을 조사한 날 */
+  surveyedAt?: string;
+  /** v1.27: 이전 RTE 버전의 고정 커밋(그 버전으로 올라가기 직전) — rteVersion 으로 더 낮은 버전을 고르면 여기서 받는다 */
+  previous?: TemplatePin[];
   description: string;
   multiProject?: boolean;
   /** 있으면 codeload 저장소 아카이브 대신 이 zip 을 내려받는다. */
@@ -58,6 +67,39 @@ export const INITIALIZR_REPO = "eGovFramework/egovframe-vscode-initializr";
  * 지금의 zip 은 5.1.0 내용이다. 고정 커밋이 다시 사라지면 createProject 가 기본 브랜치에서 받아 같은 지문으로 검증한다.
  */
 export const INITIALIZR_COMMIT = "075a5248e2d82197b8364383709d99cd87bd70ec";
+
+/** createProject 가 받는 고정 지점 */
+export interface SelectedTemplatePin { commit: string | null; rteVersion: string | null; surveyedAt: string | null; /** 템플릿의 현재 고정이 아니라 이전 RTE 버전의 고정 커밋을 골랐다 */ previous: boolean; note?: string }
+
+/**
+ * v1.27: 템플릿의 고정 지점을 고른다. rteVersion 이 없거나 템플릿의 고정 버전 이상이면 현재 고정(필요하면 생성 뒤 pom 을 올린다),
+ * 더 낮으면 그 버전 이하의 가장 새 이전 고정. 받을 곳이 없으면(zip 템플릿은 5.1.0 뿐) 조용히 5.1.0 을 만들지 않고 오류로 알린다.
+ */
+export function selectTemplatePin(template: string, rteVersion?: string): SelectedTemplatePin {
+  const tpl = TEMPLATES[template];
+  if (!tpl) throw new Error(`알 수 없는 템플릿: ${template}`);
+  const commit = tpl.archive?.commit ?? tpl.commit ?? null;
+  const current: SelectedTemplatePin = { commit, rteVersion: tpl.rteVersion ?? null, surveyedAt: tpl.surveyedAt ?? null, previous: false };
+  if (!rteVersion || !tpl.rteVersion || versionBelow(rteVersion, tpl.rteVersion) !== true) return current;
+  const older = [...(tpl.previous ?? [])].sort((a, b) => (versionBelow(a.rteVersion, b.rteVersion) ? 1 : -1));
+  if (!older.length) {
+    const alt = Object.entries(TEMPLATES).filter(([, t]) => t.previous?.some((p) => versionBelow(rteVersion, p.rteVersion) !== true)).map(([k]) => k);
+    throw new Error(`${template} 템플릿은 표준프레임워크 ${tpl.rteVersion} 로만 받을 수 있습니다(요청 rteVersion=${rteVersion}) — ${tpl.archive ? "Initializr 의 zip 은 5.1.0 판만 남아 있습니다" : "이전 버전의 고정 커밋이 없습니다"}. rteVersion 을 빼거나 "${tpl.rteVersion}" 로 주세요.${alt.length ? ` ${rteVersion} 프로젝트가 필요하면 이전 버전을 받을 수 있는 템플릿: ${alt.join(", ")}` : ""}`);
+  }
+  const hit = older.find((p) => versionBelow(rteVersion, p.rteVersion) !== true);
+  const chosen = hit ?? older[older.length - 1];
+  return { commit: chosen.commit, rteVersion: chosen.rteVersion, surveyedAt: chosen.surveyedAt, previous: true, ...(hit ? {} : { note: `이 템플릿의 가장 낮은 고정 버전은 ${chosen.rteVersion} 입니다 — ${rteVersion} 로 내리지는 않습니다` }) };
+}
+
+function pinNotes(tpl: TemplateDefinition, pin: SelectedTemplatePin, zip: boolean): string[] {
+  const out: string[] = [];
+  const rte = pin.rteVersion ? ` · 표준프레임워크 ${pin.rteVersion}` : "";
+  const at = pin.surveyedAt ? ` · 조사 ${pin.surveyedAt}` : "";
+  if (zip) { if (pin.rteVersion) out.push(`템플릿 표준프레임워크 ${pin.rteVersion}(Initializr zip${at})`); }
+  else if (pin.commit) out.push(`템플릿 고정 커밋 ${pin.commit.slice(0, 7)}(${tpl.repo}${rte}${at})${pin.previous ? ` — ${tpl.rteVersion} 갱신 전의 고정 커밋입니다(rteVersion 요청)` : ` — 같은 버전의 서버는 항상 같은 템플릿을 받습니다. upstream 최신은 ref="${tpl.branch}"`}`);
+  if (pin.note) out.push(pin.note);
+  return out;
+}
 
 /** Git LFS 객체를 commit 기준으로 내려받는 URL. */
 export function archiveDownloadUrl(repo: string, ref: string, filePath: string): string {
@@ -74,42 +116,61 @@ export const TEMPLATES: Record<string, TemplateDefinition> = {
     repo: "eGovFramework/egovframe-template-simple-backend",
     branch: "main",
     commit: "8194e04822d439e204f0a21f2d2840c7ec0ec807",
+    rteVersion: "5.1.0",
+    surveyedAt: "2026-11-30",
+    previous: [{ commit: "dc30c90f0c6ebbb731e8e50f37d511585456909c", rteVersion: "5.0.1", surveyedAt: "2026-12-03" }],
     description: "심플홈페이지 백엔드 (Spring Boot 기반, REST API + 게시판/로그인 예제)",
   },
   "simple-react": {
     repo: "eGovFramework/egovframe-template-simple-react",
     branch: "main",
     commit: "48520d5c729f63f8a6a908067de4c97fe3bb39ba",
+    surveyedAt: "2026-11-30",
     description: "심플홈페이지 프론트엔드 (React)",
   },
   "simple-homepage": {
     repo: "eGovFramework/egovframe-simple-homepage-template",
     branch: "main",
     commit: "04b9e2e55f40a107c2dadec205d1632db497db8d",
+    rteVersion: "5.1.0",
+    surveyedAt: "2026-11-30",
+    previous: [{ commit: "3e8716547cdbefde53a4c7d6be96dd23df7ab826", rteVersion: "5.0.1", surveyedAt: "2026-12-03" }],
     description: "심플홈페이지 템플릿 (Spring MVC + JSP 올인원, DATABASE/ 초기화 스크립트 포함)",
   },
   "portal-site": {
     repo: "eGovFramework/egovframe-portal-site-template",
     branch: "main",
     commit: "b1f8a97f42e913d75fa2b30fbc550ed39a4983d0",
+    rteVersion: "5.1.0",
+    surveyedAt: "2026-11-30",
+    previous: [{ commit: "333736ef44655905634e09390718ade988aad50c", rteVersion: "5.0.1", surveyedAt: "2026-12-03" }],
     description: "포털사이트 템플릿 (Spring MVC + JSP, 포털 구성 기능, DATABASE/ 스크립트 포함)",
   },
   "enterprise-business": {
     repo: "eGovFramework/egovframe-enterprise-business-template",
     branch: "main",
     commit: "e45d38d69e68315718f81a13fad6ad76f42a352f",
+    rteVersion: "5.1.0",
+    surveyedAt: "2026-11-30",
+    previous: [{ commit: "8714bb4482934b4ced0ba4446855abbc6c75d7c6", rteVersion: "5.0.1", surveyedAt: "2026-12-03" }],
     description: "엔터프라이즈 비즈니스 템플릿 (Spring MVC + JSP, Docker/컨테이너 지원 포함)",
   },
   "web-sample": {
     repo: "eGovFramework/egovframe-web-sample",
     branch: "main",
     commit: "6e2493d4854118c4e36887424a53c361cc6a77f5",
+    rteVersion: "5.1.0",
+    surveyedAt: "2026-11-30",
+    previous: [{ commit: "9dc46fdf8cc5c792e11d76da40c92b665a9e7309", rteVersion: "5.0.1", surveyedAt: "2026-12-03" }],
     description: "웹 기반 심플 게시판 샘플 (XML 설정, Docker/k8s 예시 포함)",
   },
   "msa-edu": {
     repo: "eGovFramework/egovframe-msa-edu",
     branch: "main",
     commit: "e9189d46643ec94b0b0521c7dfdebf69f18820e9",
+    rteVersion: "5.1.0",
+    surveyedAt: "2026-11-30",
+    previous: [{ commit: "8767ea12eca32647ef363adee252ed6e0b466adc", rteVersion: "5.0.0", surveyedAt: "2026-12-03" }],
     description: "MSA 템플릿 (클라우드 네이티브 — backend/frontend/k8s/docker-compose 멀티 프로젝트, 좌표·DB 자동 적용 없음)",
     multiProject: true,
   },
@@ -117,6 +178,9 @@ export const TEMPLATES: Record<string, TemplateDefinition> = {
     repo: "eGovFramework/egovframe-msa-common-components",
     branch: "main",
     commit: "74fa45a85e786cdb1ab8e4477091d61f5dc451b0",
+    rteVersion: "5.1.0",
+    surveyedAt: "2026-11-30",
+    previous: [{ commit: "d4c57063d26668a5b1fb4f19a8b9fbdc980b3021", rteVersion: "5.0.1", surveyedAt: "2026-12-03" }],
     description: "MSA 공통컴포넌트 (KRDS — 게시판·로그인·권한·코드 등 서비스별 멀티 프로젝트, 좌표·DB 자동 적용 없음)",
     multiProject: true,
   },
@@ -124,6 +188,9 @@ export const TEMPLATES: Record<string, TemplateDefinition> = {
     repo: "eGovFramework/egovframe-mobile-device-api",
     branch: "main",
     commit: "98972afa50d74b95bfb851e3dcf31d88446a1044",
+    rteVersion: "5.1.0",
+    surveyedAt: "2026-11-30",
+    previous: [{ commit: "a2c73f3cd2f2139b7d4d3bbad24ce9d1c42feb9a", rteVersion: "5.0.0", surveyedAt: "2026-12-03" }],
     description: "모바일 디바이스 API (device-api-web + device-api-app 멀티 프로젝트, 좌표·DB 자동 적용 없음)",
     multiProject: true,
   },
@@ -131,6 +198,9 @@ export const TEMPLATES: Record<string, TemplateDefinition> = {
     repo: "eGovFramework/egovframe-ai-rag",
     branch: "main",
     commit: "9fec32d2bdf5f20d1e8744cfd44c12bb73b10160",
+    rteVersion: "5.1.0",
+    surveyedAt: "2026-11-30",
+    previous: [{ commit: "9195736cb3c56afd13152d43ba5aaf1cad02a7c5", rteVersion: "5.0.0", surveyedAt: "2026-12-03" }],
     description: "AI RAG 예제 (Spring AI · LangChain4j 2종 멀티 프로젝트, 좌표·DB 자동 적용 없음)",
     multiProject: true,
   },
@@ -138,6 +208,8 @@ export const TEMPLATES: Record<string, TemplateDefinition> = {
   "web": {
     repo: INITIALIZR_REPO,
     branch: "main",
+    rteVersion: "5.1.0",
+    surveyedAt: "2026-12-02",
     description: "웹 프로젝트 빈 골격 (Spring MVC + JSP, 공통 설정만 포함 — 게시판 샘플이 필요하면 web-sample)",
     archive: {
       kind: "initializr-zip",
@@ -150,6 +222,8 @@ export const TEMPLATES: Record<string, TemplateDefinition> = {
   "boot-web": {
     repo: INITIALIZR_REPO,
     branch: "main",
+    rteVersion: "5.1.0",
+    surveyedAt: "2026-12-02",
     description: "Boot 웹 프로젝트 빈 골격 (Spring Boot 기반)",
     archive: {
       kind: "initializr-zip",
@@ -162,6 +236,8 @@ export const TEMPLATES: Record<string, TemplateDefinition> = {
   "batch-file-scheduler": {
     repo: INITIALIZR_REPO,
     branch: "main",
+    rteVersion: "5.1.0",
+    surveyedAt: "2026-12-02",
     description: "Boot 배치 템플릿 — 파일(SAM) 기반, 스케줄러 실행",
     archive: {
       kind: "initializr-zip",
@@ -174,6 +250,8 @@ export const TEMPLATES: Record<string, TemplateDefinition> = {
   "batch-file-commandline": {
     repo: INITIALIZR_REPO,
     branch: "main",
+    rteVersion: "5.1.0",
+    surveyedAt: "2026-12-02",
     description: "Boot 배치 템플릿 — 파일(SAM) 기반, 커맨드라인 실행",
     archive: {
       kind: "initializr-zip",
@@ -186,6 +264,8 @@ export const TEMPLATES: Record<string, TemplateDefinition> = {
   "batch-file-web": {
     repo: INITIALIZR_REPO,
     branch: "main",
+    rteVersion: "5.1.0",
+    surveyedAt: "2026-12-02",
     description: "Boot 배치 템플릿 — 파일(SAM) 기반, 웹 실행",
     archive: {
       kind: "initializr-zip",
@@ -198,6 +278,8 @@ export const TEMPLATES: Record<string, TemplateDefinition> = {
   "batch-db-scheduler": {
     repo: INITIALIZR_REPO,
     branch: "main",
+    rteVersion: "5.1.0",
+    surveyedAt: "2026-12-02",
     description: "Boot 배치 템플릿 — DB 기반, 스케줄러 실행",
     archive: {
       kind: "initializr-zip",
@@ -210,6 +292,8 @@ export const TEMPLATES: Record<string, TemplateDefinition> = {
   "batch-db-commandline": {
     repo: INITIALIZR_REPO,
     branch: "main",
+    rteVersion: "5.1.0",
+    surveyedAt: "2026-12-02",
     description: "Boot 배치 템플릿 — DB 기반, 커맨드라인 실행",
     archive: {
       kind: "initializr-zip",
@@ -222,6 +306,8 @@ export const TEMPLATES: Record<string, TemplateDefinition> = {
   "batch-db-web": {
     repo: INITIALIZR_REPO,
     branch: "main",
+    rteVersion: "5.1.0",
+    surveyedAt: "2026-12-02",
     description: "Boot 배치 템플릿 — DB 기반, 웹 실행",
     archive: {
       kind: "initializr-zip",
@@ -234,6 +320,8 @@ export const TEMPLATES: Record<string, TemplateDefinition> = {
   "mobile-web": {
     repo: INITIALIZR_REPO,
     branch: "main",
+    rteVersion: "5.1.0",
+    surveyedAt: "2026-12-02",
     description: "모바일 웹 프로젝트 빈 골격",
     archive: {
       kind: "initializr-zip",
@@ -246,6 +334,8 @@ export const TEMPLATES: Record<string, TemplateDefinition> = {
   "mobile-common-components": {
     repo: INITIALIZR_REPO,
     branch: "main",
+    rteVersion: "5.1.0",
+    surveyedAt: "2026-12-02",
     description: "모바일 공통컴포넌트 올인원 프로젝트",
     archive: {
       kind: "initializr-zip",
@@ -255,9 +345,25 @@ export const TEMPLATES: Record<string, TemplateDefinition> = {
       bytes: 6999225,
     },
   },
+  "modulith-common-components": {
+    repo: INITIALIZR_REPO,
+    branch: "main",
+    rteVersion: "5.1.0",
+    surveyedAt: "2026-12-03",
+    description: "모듈리스 공통컴포넌트 (Spring Modulith 기반 모듈형 모놀리스, Boot jar 단일 모듈 — DB 접속은 application.yml)",
+    archive: {
+      kind: "initializr-zip",
+      commit: INITIALIZR_COMMIT,
+      path: "templates/projects/examples/egovframe-modulith-common-components.zip",
+      sha256: "8e9b29677eca44cda2a7ed247b548f62f762605f4d218a77c396998efdf40549",
+      bytes: 10101763,
+    },
+  },
   "msa-portal-backend": {
     repo: INITIALIZR_REPO,
     branch: "main",
+    rteVersion: "5.1.0",
+    surveyedAt: "2026-12-02",
     description: "MSA 포털 백엔드 (apigateway·config·discovery·서비스별 Gradle 멀티 프로젝트, 좌표·DB 자동 적용 없음)",
     multiProject: true,
     archive: {
@@ -271,6 +377,8 @@ export const TEMPLATES: Record<string, TemplateDefinition> = {
   "msa-portal-frontend": {
     repo: INITIALIZR_REPO,
     branch: "main",
+    rteVersion: "5.1.0",
+    surveyedAt: "2026-12-02",
     description: "MSA 포털 프론트엔드 (portal·admin 멀티 프로젝트, 좌표·DB 자동 적용 없음)",
     multiProject: true,
     archive: {
@@ -350,6 +458,8 @@ export interface CreateResult {
   dryRun: boolean;
   /** zip 조달 템플릿: 고정 지문(sha256·크기) 검증 결과. ref 를 직접 지정하면 검증을 건너뛰어 false. */
   archiveVerified?: boolean;
+  /** v1.27: 받은 템플릿의 고정 지점 — ref 를 직접 주면 pinned=false 이고 버전은 알 수 없다(null) */
+  template?: { pinned: boolean; commit: string | null; rteVersion: string | null; surveyedAt: string | null };
 }
 
 export function customizePomCoordinates(pom: string, groupId: string, projectName: string): string {
@@ -402,7 +512,10 @@ export async function createProjectInternal(opts: CreateOptions, transactionStag
   if (opts.rteVersion !== undefined && !updateRules.versions.includes(opts.rteVersion)) throw new Error(`rteVersion 은 ${updateRules.versions.join("·")} 중 하나여야 합니다: ${opts.rteVersion}`);
   const alignTo: string | null = opts.rteVersion ?? (opts.alignParent ? recommendedVersion(updateRules) : null);
 
-  const ref = (opts.ref ?? tpl.commit ?? tpl.branch).trim();
+  // v1.27: rteVersion 이 템플릿의 고정 버전보다 낮으면 그 버전의 고정 커밋(5.1.0 갱신 전)을 받는다. ref 를 직접 주면 고르지 않는다.
+  const pin = opts.ref ? null : selectTemplatePin(String(opts.template), opts.rteVersion);
+  const ref = (opts.ref ?? pin?.commit ?? tpl.branch).trim();
+  const templateInfo = { pinned: !!pin, commit: pin?.commit ?? null, rteVersion: pin?.rteVersion ?? null, surveyedAt: pin?.surveyedAt ?? null };
   if (!REF_RE.test(ref))
     throw new Error(`ref(브랜치/태그)에 허용되지 않는 문자가 있습니다: ${ref}`);
   const dryRun = opts.dryRun === true;
@@ -471,7 +584,7 @@ export async function createProjectInternal(opts: CreateOptions, transactionStag
     const extraGlobals = archive
       ? entries.map((e) => rel(e.entryName)).filter((r) => r !== GLOBALS_PROPS_REL && isGlobalsPropertiesPath(r))
       : [];
-    if (!archive && !opts.ref && tpl.commit) customized.push(`템플릿 고정 커밋 ${tpl.commit.slice(0, 7)}(${tpl.repo}) — 같은 버전의 서버는 항상 같은 템플릿을 받습니다. upstream 최신은 ref="${tpl.branch}"`);
+    if (pin) customized.push(...pinNotes(tpl, pin, !!archive));
     if (archive && archiveVerified) customized.push(`zip 지문 검증 통과 (sha256 ${archive.sha256.slice(0, 12)}…, ${archive.bytes} bytes)`);
     if (tpl.multiProject) {
       customized.push("멀티 프로젝트 템플릿 — 좌표/DB 설정 자동 적용 없음 (하위 프로젝트별 README 참조)");
@@ -483,7 +596,7 @@ export async function createProjectInternal(opts: CreateOptions, transactionStag
         if (plan?.aligned.length) {
           aligned.push(...plan.aligned);
           customized.push(`pom.xml 5.x 버전 맞춤(${alignTo}): ${plan.aligned.map((x) => `${x.from} → ${x.to}`).join(", ")} — 적용 예정`);
-        } else if (plan) customized.push(`pom.xml 5.x 버전 맞춤(${alignTo}): 이미 최신 — 바꿀 항목 없음`);
+        } else if (plan) customized.push(pin?.rteVersion && versionBelow(alignTo, pin.rteVersion) === true ? `pom.xml 5.x 버전 맞춤(${alignTo}): 템플릿이 이미 ${pin.rteVersion} 입니다 — 내리지 않습니다` : `pom.xml 5.x 버전 맞춤(${alignTo}): 이미 최신 — 바꿀 항목 없음`);
       }
       if (hasProps) customized.push(`src/main/resources/application.properties (Globals.DbType=${opts.database}) — 적용 예정`);
       if (hasGlobals) customized.push(`${GLOBALS_PROPS_REL} (Globals.DbType=${opts.database}) — 적용 예정`);
@@ -497,6 +610,7 @@ export async function createProjectInternal(opts: CreateOptions, transactionStag
       ref: effectiveRef,
       dryRun: true,
       archiveVerified,
+      template: templateInfo,
       ...(alignTo ? { aligned } : {}),
       nextSteps: [`미리보기 모드입니다. 실제 생성하려면 dryRun 없이 다시 호출하세요.`],
     };
@@ -534,8 +648,8 @@ export async function createProjectInternal(opts: CreateOptions, transactionStag
           pom = plan.text;
           aligned.push(...plan.aligned);
           customized.push(`pom.xml 5.x 버전 맞춤(${alignTo}): ${plan.aligned.map((x) => `${x.from} → ${x.to}`).join(", ")}`);
-          if (provisionalOf(alignTo, updateRules)) customized.push(`${alignTo} 은 GitHub 태그·공식 공지 전 버전입니다(저장소 배포본·5.1.x 브랜치 근거) — 운영 프로젝트는 태그 뒤에 올리세요. 보안·접근·암호화 스타터는 이 버전부터 자동구성입니다(check_egovframe_operations 의 egov-security-* 규칙)`);
-        } else customized.push(`pom.xml 5.x 버전 맞춤(${alignTo}): 이미 최신 — 바꿀 항목 없음`);
+          if (provisionalOf(alignTo, updateRules)) customized.push(`${alignTo} 은 공식 템플릿·Initializr 가 이미 쓰는 버전이지만 실행환경 저장소(egovframe-runtime)에 Final 태그가 아직 없습니다(규칙 근거: 저장소 배포본·5.1.x 브랜치). 보안·접근·암호화 스타터는 이 버전부터 자동구성입니다(check_egovframe_operations 의 egov-security-* 규칙)`);
+        } else customized.push(pin?.rteVersion && versionBelow(alignTo, pin.rteVersion) === true ? `pom.xml 5.x 버전 맞춤(${alignTo}): 템플릿이 이미 ${pin.rteVersion} 입니다 — 내리지 않습니다` : `pom.xml 5.x 버전 맞춤(${alignTo}): 이미 최신 — 바꿀 항목 없음`);
         // v1.18: 목표 parent 가 JUnit Jupiter 6 이면 템플릿 테스트의 MediaType 모호성(와일드카드 import 겹침)을 함께 고친다(simple-backend 실측)
         const kind = /egovframe-web-config-parent/.test(pom) ? "web" : "boot";
         const jv = updateRules.parents.find((x) => x.kind === kind)?.versions[alignTo]?.properties["junit-jupiter.version"];
@@ -645,7 +759,7 @@ export async function createProjectInternal(opts: CreateOptions, transactionStag
     );
   }
 
-  if (!archive && !opts.ref && tpl.commit) customized.unshift(`템플릿 고정 커밋 ${tpl.commit.slice(0, 7)}(${tpl.repo}) — 같은 버전의 서버는 항상 같은 템플릿을 받습니다. upstream 최신은 ref="${tpl.branch}"`);
+  if (pin) customized.unshift(...pinNotes(tpl, pin, !!archive));
   if (archive && archiveVerified) customized.unshift(`zip 지문 검증 통과 (sha256 ${archive.sha256.slice(0, 12)}…, ${archive.bytes} bytes)`);
 
   const buildStep = tpl.multiProject
@@ -663,7 +777,7 @@ export async function createProjectInternal(opts: CreateOptions, transactionStag
     "자바 패키지 구조 변경(groupId에 맞춘 소스 이동)은 PoC 범위 밖입니다 — IDE의 rename refactoring 사용을 권장합니다.",
   ];
 
-  return { projectPath, filesExtracted: count, customized, nextSteps, ref: effectiveRef, dryRun: false, archiveVerified, ...(alignTo ? { aligned } : {}) };
+  return { projectPath, filesExtracted: count, customized, nextSteps, ref: effectiveRef, dryRun: false, archiveVerified, template: templateInfo, ...(alignTo ? { aligned } : {}) };
 }
 
 /** 템플릿 zip 다운로드 → 압축 해제 → 사용자 값 적용 (dryRun이면 미리보기만) */
