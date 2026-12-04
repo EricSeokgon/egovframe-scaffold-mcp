@@ -347,7 +347,7 @@ assert(f51("spring-webmvc")?.status === "outdated" && REBUILD("6.2.19").test(f51
 assert(f51("spring-security-web")?.status === "ok" && /재빌드/.test(f51("spring-security-web")?.note ?? ""), "6.5.11-egov.1 → 기준 충족 + 재빌드 안내");
 assert(osvSeen.includes("org.springframework.security:spring-security-web@6.5.11") && !osvSeen.some((x) => x.includes("-egov")), "OSV 는 원 버전(6.5.11)으로 조회");
 const r50 = await checkDependencies({ projectDir: modern });
-assert(r50.baseline.rte === "5.0.2" && r50.notes.some((x) => x.includes("5.1.0") && x.includes("GitHub 태그 없음")), "5.0.x parent 는 기본 기준 + 저장소의 5.1.0 안내");
+assert(r50.baseline.rte === "5.0.2" && r50.notes.some((x) => x.includes("5.1.0") && x.includes("Final 태그는 아직 없음")), "5.0.x parent 는 기본 기준 + 5.1.0 안내");
 rmSync(p51, { recursive: true, force: true });
 
 for (const d of [legacy, modern, bootProj, gradle, empty]) rmSync(d, { recursive: true, force: true });

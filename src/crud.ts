@@ -27,6 +27,8 @@ export interface CrudFieldInput {
   primaryKey?: boolean;
   generated?: boolean;
   nullable?: boolean;
+  /** v1.27: 테이블에 DEFAULT 가 정의된 컬럼 — 값이 없으면 INSERT 에서 빼 DEFAULT 가 적용되게 한다(공식 Initializr CRUD 템플릿과 같은 방식) */
+  hasDefault?: boolean;
   label?: string;
 }
 
@@ -105,6 +107,7 @@ interface NormalizedField {
   primaryKey: boolean;
   generated: boolean;
   nullable: boolean;
+  hasDefault: boolean;
   label: string;
 }
 
@@ -290,6 +293,7 @@ function normalizeModel(opts: GenerateCrudOptions): CrudModel {
       primaryKey: field.primaryKey === true,
       generated: field.generated === true,
       nullable: field.nullable !== false,
+      hasDefault: field.hasDefault === true && field.generated !== true && field.primaryKey !== true,
       label: cleanMetadata(field.label ?? propertyName, `fields[${index}].label`, 100),
     };
   });
@@ -566,6 +570,24 @@ function renderMapperXml(model: CrudModel): string {
   const namespace = `${model.mapperPackage}.${model.entityName}Mapper`;
   const voType = `${model.voPackage}.${model.entityName}VO`;
   const insertFields = model.fields.filter((field) => !field.generated);
+  // v1.27: DEFAULT 가 있는 컬럼은 값이 없을 때 INSERT 에서 빼 테이블의 DEFAULT 가 적용되게 한다(없으면 NULL 을 명시해 DEFAULT 를 덮어쓴다).
+  // DEFAULT 컬럼이 없으면 예전과 같은 정적 INSERT 다.
+  const hasValue = (field: NormalizedField) => `${field.propertyName} != null${field.javaType === "String" ? ` and ${field.propertyName} != ''` : ""}`;
+  const insertPart = (field: NormalizedField, text: string) => (field.hasDefault ? `<if test="${hasValue(field)}">${text},</if>` : `${text},`);
+  const insertBody = insertFields.some((field) => field.hasDefault)
+    ? `        <!-- DEFAULT 가 정의된 컬럼은 값이 없으면 INSERT 에서 제외해 테이블의 DEFAULT 가 적용되게 한다 -->
+        INSERT INTO ${model.tableName}
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            ${insertFields.map((field) => insertPart(field, field.columnName)).join("\n            ")}
+        </trim>
+        <trim prefix="VALUES (" suffix=")" suffixOverrides=",">
+            ${insertFields.map((field) => insertPart(field, xmlValue(field))).join("\n            ")}
+        </trim>`
+    : `        INSERT INTO ${model.tableName} (
+            ${insertFields.map((field) => field.columnName).join(",\n            ")}
+        ) VALUES (
+            ${insertFields.map(xmlValue).join(",\n            ")}
+        )`;
   const updateFields = model.fields.filter((field) => !field.primaryKey && !field.generated);
   const generatedKey = model.primaryKeys.find((field) => field.generated);
   const keyWhere = model.primaryKeys.map((field, index) => `        ${index ? "AND " : ""}${field.columnName} = ${xmlValue(field)}`).join("\n");
@@ -584,11 +606,7 @@ ${resultMappings}
     </resultMap>
 
     <insert id="insert${model.entityName}" parameterType="${voType}"${generatedAttrs}>
-        INSERT INTO ${model.tableName} (
-            ${insertFields.map((field) => field.columnName).join(",\n            ")}
-        ) VALUES (
-            ${insertFields.map(xmlValue).join(",\n            ")}
-        )
+${insertBody}
     </insert>
 
     <update id="update${model.entityName}" parameterType="${voType}">

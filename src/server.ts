@@ -124,7 +124,7 @@ export function buildServer(opts: { lang?: "ko" | "en" } = {}): McpServer {
     "create_egovframe_project",
     { title: t("create_egovframe_project"), description: d("create_egovframe_project", "전자정부 표준프레임워크 공식 템플릿으로 새 프로젝트 골격을 생성합니다. " +
       "공식 GitHub 템플릿을 내려받아 projectName/groupId/DB 타입을 적용합니다. " +
-      "dryRun=true로 먼저 미리보기할 수 있습니다. alignParent=true 면 생성 직후 5.x parent·RTE 버전을 최신 5.0.x 로 맞춥니다(공식 Initializr 템플릿은 parent 5.0.0·5.0.1). rteVersion 으로 다른 5.x 버전(예: 태그 전 5.1.0)을 고를 수 있습니다."), inputSchema: {
+      "dryRun=true로 먼저 미리보기할 수 있습니다. 템플릿은 고정 커밋·지문으로 받으며 지금의 고정 지점은 표준프레임워크 5.1.0 입니다(응답에 커밋·버전 표시). rteVersion 으로 5.0.x 를 고르면 저장소 템플릿은 5.1.0 갱신 전의 고정 커밋을 받아 그 버전으로 맞추고, 5.1.0 판만 있는 zip 템플릿은 오류로 알립니다. alignParent=true 는 pom 의 5.x parent·RTE 버전을 권장 버전까지 올립니다(내리지는 않음)."), inputSchema: {
       projectName: z.string().describe("프로젝트명(artifactId). 소문자·숫자·하이픈, 예: my-egov-app"),
       groupId: z.string().describe("자바 groupId. 예: egovframework.example"),
       database: z.enum(DB_TYPES).default("hsql").describe("DB 타입 (템플릿 지원: hsql|mysql|oracle|altibase|tibero)"),
@@ -133,7 +133,7 @@ export function buildServer(opts: { lang?: "ko" | "en" } = {}): McpServer {
       ref: z.string().optional().describe("내려받을 브랜치/태그/커밋. 미지정 시 이 서버 버전이 고정한 커밋(저장소 템플릿, v1.26.2)·고정 지문(zip 템플릿) — 같은 버전은 항상 같은 템플릿을 받습니다. upstream 최신을 받으려면 main"),
       dryRun: z.boolean().default(false).describe("true면 디스크에 쓰지 않고 생성 예정 내용만 미리보기"),
       alignParent: z.boolean().default(false).describe("true면 생성 직후 pom 의 5.x parent·RTE 버전을 최신 5.0.x(공식 parent 기준)로 맞춤. 기본 false = 공식 템플릿 그대로(Initializr 템플릿은 parent 5.0.0·5.0.1)"),
-      rteVersion: z.enum(loadUpdateRules().versions as [string, ...string[]]).optional().describe("생성 직후 pom 의 5.x parent·RTE 버전을 이 버전으로(alignParent 함의). 5.1.0 은 태그 전 버전 — 기본값은 바꾸지 않음"),
+      rteVersion: z.enum(loadUpdateRules().versions as [string, ...string[]]).optional().describe("만들 프로젝트의 표준프레임워크 버전. 템플릿의 고정 버전(5.1.0)보다 낮으면 그 버전의 고정 커밋을 받고(저장소 템플릿만), pom 의 5.x parent·RTE 버전을 이 버전까지 올림. 미지정이면 템플릿 그대로"),
     }, annotations: toolAnnotations("create_egovframe_project") },
     async (args) => {
       enforceAllowedRoots(args);
@@ -181,7 +181,7 @@ export function buildServer(opts: { lang?: "ko" | "en" } = {}): McpServer {
 
   server.registerTool(
     "sync_egovframe_templates",
-    { title: t("sync_egovframe_templates"), description: d("sync_egovframe_templates", "공식 프로젝트 템플릿 통합 카탈로그(Initializr·MCP·Development)를 upstream 과 대조해 추가·삭제·변경과 MCP 커버리지 격차를 보고하고, 동봉한 5.x 전환 규칙·의존성 기준 카탈로그의 drift(egovframe-runtime·공통컴포넌트의 새 태그, 공식 parent 의 새 버전, 고정 pom sha256 변화)도 함께 보고합니다. 파일은 고치지 않습니다."), inputSchema: {
+    { title: t("sync_egovframe_templates"), description: d("sync_egovframe_templates", "공식 프로젝트 템플릿 통합 카탈로그(Initializr·MCP·Development)를 upstream 과 대조해 추가·삭제·변경과 MCP 커버리지 격차를 보고하고, 동봉한 5.x 전환 규칙·의존성 기준 카탈로그의 drift(egovframe-runtime·공통컴포넌트의 새 태그·옮겨진 태그, 공식 parent 의 새 버전, 고정 pom sha256 변화)와 저장소 템플릿의 고정 커밋 뒤 upstream 변화(새 커밋 수·표준프레임워크 버전)도 함께 보고합니다. 파일은 고치지 않습니다."), inputSchema: {
       ref: z.string().optional().describe("확인할 Initializr 저장소의 브랜치·태그·commit. 미지정 시 고정 카탈로그의 branch 사용"),
     }, annotations: toolAnnotations("sync_egovframe_templates") },
     async (args) => {
@@ -218,6 +218,13 @@ export function buildServer(opts: { lang?: "ko" | "en" } = {}): McpServer {
             ? `  - ${d.template}: 확인 실패 (${d.error})`
             : `  - ${d.template}: sha256 ${d.pinnedSha256.slice(0, 12)}… → ${d.upstreamSha256} (${d.pinnedBytes} → ${d.upstreamBytes} bytes)`,
         ),
+        `- 저장소 템플릿 고정 커밋: ${result.repositories.length}종 대조, upstream 이 움직인 것 ${result.repositories.filter((r) => r.moved).length}종`,
+        ...result.repositories.filter((r) => r.moved !== false).map((r) =>
+          r.moved === null
+            ? `  - ${r.template}: 확인 실패 (${r.error ?? "알 수 없음"})`
+            : `  - ${r.template}: 고정 ${r.pinnedCommit.slice(0, 7)}${r.pinnedRteVersion ? `(${r.pinnedRteVersion})` : ""} → upstream ${r.headCommit!.slice(0, 7)}${r.headRteVersion ? `(${r.headRteVersion})` : ""}${r.newCommits !== null ? ` · 새 커밋 ${r.newCommits}개` : ""}${r.pinReachable === false ? " · ⚠️ 고정 커밋이 이력에 없음" : ""}`,
+        ),
+        ...(result.initializr.pinnedCommit ? [`- Initializr 고정 커밋 ${result.initializr.pinnedCommit.slice(0, 7)}: ${result.initializr.moved === null ? "확인 실패" : result.initializr.moved ? `upstream ${result.initializr.headCommit!.slice(0, 7)} 로 움직임` : "upstream 과 같음"}${result.initializr.pinReachable === false ? " · ⚠️ 고정 커밋을 받을 수 없음(이력 재작성)" : ""}`] : []),
         ...result.warnings.map((warning) => `- 경고: ${warning}`),
         ...(result.catalogs ? ["", "규칙·의존성 기준 카탈로그 drift:", ...renderCatalogDriftLines(result.catalogs)] : []),
       ].join("\n");
@@ -621,7 +628,7 @@ export function buildServer(opts: { lang?: "ko" | "en" } = {}): McpServer {
     "migrate_egovframe_project",
     { title: t("migrate_egovframe_project"), description: d("migrate_egovframe_project", "표준프레임워크 3.x/4.x 프로젝트를 5.x(Jakarta EE 9+, Spring 6, Java 17) 로 옮기기 위해 바꿔야 할 것을 파일·라인 단위로 진단하고(1단계), apply=true 이면 auto 항목을 실제로 치환합니다(2단계). 진단: RTE Maven 좌표(egovframework.rte → org.egovframe.rte:egovframe-rte-*)·패키지(egovframework.rte.* → org.egovframe.rte.*)·5.x 에서 이름이 바뀌거나 제거된 클래스·javax→jakarta 패키지와 의존성·web.xml 스키마·제거된 egov-* XML 네임스페이스·교체 필요 라이브러리, 항목마다 auto(기계 치환 가능)/manual(코드 수정 필요). 적용: apply=true 는 dryRun=true(기본)면 파일별 변경 미리보기만 돌려주고, dryRun=false 면 auto 항목을 하나의 transaction 으로 치환하며 원본을 migration-backup/<시각>/ 에 보관하고 migration-plan.json 을 남깁니다(중간 실패 시 작업 전 상태로 복구). manual 항목은 건드리지 않고 결과에 남깁니다. verify=true 는 3단계(검증): 적용 뒤 compile 을 실행해 컴파일 오류를 수동 항목과 연결하고 \"이 항목을 처리하면 해결될 오류 수\" 순으로 작업 목록을 만듭니다. 3.x 공통컴포넌트 소스가 섞여 있으면 컴포넌트 단위 재조립 권고를 내고 skipComponents 로 치환에서 뺄 수 있습니다. 규칙은 egovframe-runtime·egovframe-common-components 태그 비교로 만든 동봉 카탈로그(catalog/migration-rules.json)에서 읽습니다. target 에 5.0.2 같은 5.0.2·5.1.0 같은 5.y.z 를 주면 이미 5.x 인 프로젝트의 갱신 모드가 됩니다(5.1.0 은 GitHub 태그 없이 저장소에 배포된 버전 — 근거는 sources jar 비교): parent·RTE 버전 속성·RTE 의존성 리터럴 버전과 예전 parent 기본값을 그대로 덮어쓴 속성은 auto, 그 사이 바뀐 RTE API·동작(보안 설정 Bean 시그니처, 엑셀 수식 주입 방지, XML XXE 차단 등)을 프로젝트가 참조하는 곳과 공통컴포넌트 최신 유지(upgrade·reassemble 안내)는 manual 로 보고하며, apply·dryRun·verify 는 전환과 같게 동작합니다(백업에 update-plan.json, 규칙 catalog/update-rules.json)."), inputSchema: {
       projectDir: z.string().describe("대상 프로젝트 디렉터리(절대경로 권장)"),
-      target: z.string().regex(/^(5\.x|5\.\d+\.\d+)$/).default("5.x").describe("전환 목표. 5.x(기본) = 3.x/4.x → 5.x 전환, 5.0.2·5.1.0 같은 5.y.z = 이미 5.x 인 프로젝트를 그 버전으로 갱신(parent·RTE 버전 auto, 그 사이 바뀐 RTE API·동작 참조 manual, 공통컴포넌트 최신 유지 안내). 5.1.0 은 저장소 배포 기준(GitHub 태그 없음)"),
+      target: z.string().regex(/^(5\.x|5\.\d+\.\d+)$/).default("5.x").describe("전환 목표. 5.x(기본) = 3.x/4.x → 5.x 전환, 5.0.2·5.1.0 같은 5.y.z = 이미 5.x 인 프로젝트를 그 버전으로 갱신(parent·RTE 버전 auto, 그 사이 바뀐 RTE API·동작 참조 manual, 공통컴포넌트 최신 유지 안내). 5.1.0 은 공식 템플릿이 쓰는 버전(실행환경 저장소의 Final 태그는 아직 없음 — 규칙 근거는 저장소 배포본)"),
       format: z.enum(["markdown", "json"]).default("markdown").describe("출력 형식. markdown=사람이 읽는 요약, json=항목 배열 그대로"),
       apply: z.boolean().default(false).describe("true 면 2단계(적용). false(기본)면 진단만"),
       dryRun: z.boolean().default(true).describe("apply=true 일 때만 의미. true(기본)면 파일별 변경 미리보기만, false 면 실제로 치환(백업 생성)"),
@@ -1381,6 +1388,7 @@ export function buildServer(opts: { lang?: "ko" | "en" } = {}): McpServer {
         primaryKey: z.boolean().default(false).describe("기본키 여부. 안전한 update/delete를 위해 최소 1개 필수"),
         generated: z.boolean().default(false).describe("DB 생성키 여부. 단일 기본키에서만 지원"),
         nullable: z.boolean().default(true).describe("NULL 허용 여부(메타데이터·후속 검증용)"),
+        hasDefault: z.boolean().optional().describe("테이블에 DEFAULT 가 정의된 컬럼이면 true — 값이 없을 때 INSERT 에서 빼 DEFAULT 가 적용되게 생성(ddl 로 주면 자동 판정)"),
         label: z.string().optional().describe("Javadoc/JSP 표시명"),
       })).min(1).max(100).optional().describe("테이블 컬럼 정의(ddl 과 둘 중 하나)"),
       ddl: z.string().max(200_000).optional().describe("v1.4: CREATE TABLE 문. 컬럼·타입·PRIMARY KEY·NOT NULL·자동 증가(AUTO_INCREMENT·IDENTITY·SERIAL)·COMMENT(또는 COMMENT ON COLUMN)를 읽어 fields 를 만듭니다. COMMENT·DEFAULT 안의 콤마·괄호와 'primary key' 문구에 속지 않습니다. fields 와 함께 줄 수 없음"),

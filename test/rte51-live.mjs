@@ -29,7 +29,7 @@ try {
     const c = await m.createProject({ template: t, ...(t === "simple-backend" ? { ref: SB_501 } : {}), projectName: `r51-${t}`, groupId: "egovframework.example", outputDir: root, database: "hsql", rteVersion: "5.1.0" });
     dirs[t] = c.projectPath;
     const pom = readFileSync(path.join(c.projectPath, "pom.xml"), "utf8");
-    assert(/<artifactId>egovframe-boot-starter-parent<\/artifactId>\s*<version>5\.1\.0<\/version>/.test(pom) && (t === "boot-web" ? c.customized.some((x) => x.includes("이미 최신")) : c.customized.some((x) => x.includes("태그·공식 공지 전")) && c.customized.some((x) => x.includes("MediaType 단일 import"))), `${t}: parent 5.1.0 으로 생성(boot-web zip 은 2026-12-01 재고정부터 이미 5.1.0 — 맞출 것 없음, simple-backend 는 5.0.1 에서 올림), 태그 전 버전 안내${t === "simple-backend" ? ", JUnit 6 MediaType 보정" : ""}`);
+    assert(/<artifactId>egovframe-boot-starter-parent<\/artifactId>\s*<version>5\.1\.0<\/version>/.test(pom) && (t === "boot-web" ? c.customized.some((x) => x.includes("이미 최신")) : c.customized.some((x) => x.includes("Final 태그가 아직 없습니다")) && c.customized.some((x) => x.includes("MediaType 단일 import"))), `${t}: parent 5.1.0 으로 생성(boot-web zip 은 2026-12-01 재고정부터 이미 5.1.0 — 맞출 것 없음, simple-backend 는 5.0.1 에서 올림), Final 태그 전 안내${t === "simple-backend" ? ", JUnit 6 MediaType 보정" : ""}`);
     const r = await m.verifyStartup({ projectDir: c.projectPath, timeoutMs: 600_000 });
     info(`${t} 5.1.0: ${show(r)}`);
     assert(r.success && r.started, `${t}: 5.1.0 parent 로 기동${r.success ? "" : `\n${r.cause?.hint ?? ""}`}`);

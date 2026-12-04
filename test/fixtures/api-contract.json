@@ -1,7 +1,7 @@
 {
-  "version": "1.26.3",
-  "base": "1.26.2",
-  "change": "none",
+  "version": "1.27.0",
+  "base": "1.26.3",
+  "change": "minor",
   "contract": {
     "tools": {
       "add_ai_components": {
@@ -3075,6 +3075,7 @@
                 "mobile-common-components",
                 "mobile-device-api",
                 "mobile-web",
+                "modulith-common-components",
                 "msa-common-components",
                 "msa-edu",
                 "msa-portal-backend",
@@ -4946,6 +4947,9 @@
                   "generated": {
                     "type": "boolean",
                     "default": false
+                  },
+                  "hasDefault": {
+                    "type": "boolean"
                   },
                   "javaType": {
                     "type": "string",

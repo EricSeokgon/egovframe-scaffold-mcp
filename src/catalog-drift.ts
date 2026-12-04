@@ -22,8 +22,12 @@ export interface TagDrift {
   newerTags: string[];
   /** 조회한 태그 수 */
   seen: number;
-  /** 태그 목록 출처: GitHub API 또는 태그 페이지(HTML) */
-  source: "api" | "html" | null;
+  /** 태그 목록 출처: GitHub API, 태그 페이지(HTML), git 참조 목록(info/refs) */
+  source: "api" | "html" | "git" | null;
+  /** v1.27: 고정 태그가 지금 가리키는 커밋(git 참조 목록에서 — 못 읽었으면 null) */
+  tagCommit?: string | null;
+  /** v1.27: 고정 태그가 고정 커밋이 아닌 다른 커밋을 가리킨다(upstream 이 태그를 옮김). 못 읽었으면 null, 태그가 없어졌으면 true */
+  moved?: boolean | null;
   error?: string;
 }
 export interface ParentDrift {
@@ -135,13 +139,49 @@ export function parseTagList(text: string, repository: string): { tags: string[]
   return uniq.length ? { tags: uniq, source: "html" } : null;
 }
 
-/** 고정 태그보다 새 태그를 버전 내림차순으로 고른다(버전 숫자가 없는 태그는 무시). */
+/**
+ * v1.27: 같은 버전 안의 프리릴리스 순서 — Alpha < Beta < Beta-2 < RC < Final(접미사 없음 포함).
+ * [단계, 단계 안 순번]. v5.1.0-Beta-2 → [2, 2], v5.1.0-Final·v5.1.0 → [4, 0].
+ */
+export function tagStage(tag: string): [number, number] {
+  const rest = tag.replace(/^.*?\d+(?:\.\d+)+/, "");
+  const m = rest.match(/(alpha|beta|rc|m|snapshot)[-._]?(\d+)?/i);
+  if (!m) return [4, 0];
+  const word = m[1].toLowerCase();
+  const stage = word === "snapshot" ? 0 : word === "alpha" || word === "m" ? 1 : word === "beta" ? 2 : 3;
+  return [stage, m[2] ? Number(m[2]) : 1];
+}
+/** 태그 둘의 순서(버전 숫자 → 프리릴리스 단계 → 순번). 음수면 a 가 앞(오래됨). 버전 숫자가 없으면 0. */
+export function compareReleaseTags(a: string, b: string): number {
+  const va = tagVersion(a), vb = tagVersion(b);
+  if (!va || !vb) return 0;
+  if (va !== vb) { const below = versionBelow(va, vb); if (below === true) return -1; if (versionBelow(vb, va) === true) return 1; }
+  const [sa, na] = tagStage(a), [sb, nb] = tagStage(b);
+  return sa !== sb ? sa - sb : na - nb;
+}
+
+/** 고정 태그보다 새 태그를 새것부터 고른다(버전 숫자가 없는 태그는 무시). 같은 버전이면 Beta < Beta-2 < RC < Final. */
 export function newerTagsThan(tags: string[], pinnedTag: string): string[] {
-  const pv = tagVersion(pinnedTag);
-  if (!pv) return [];
+  if (!tagVersion(pinnedTag)) return [];
   return tags
-    .filter((t) => { const v = tagVersion(t); return v !== null && versionBelow(pv, v) === true; })
-    .sort((a, b) => (versionBelow(tagVersion(a)!, tagVersion(b)!) ? 1 : -1));
+    .filter((t) => tagVersion(t) !== null && compareReleaseTags(pinnedTag, t) < 0)
+    .sort((a, b) => compareReleaseTags(b, a));
+}
+
+/** git 참조 목록(smart HTTP info/refs 응답)에서 참조 → 커밋. 주석 태그는 벗긴 커밋(^{})을 쓴다. API 없이 읽을 수 있다. */
+export function parseGitRefs(text: string): Map<string, string> {
+  const direct = new Map<string, string>(), peeled = new Map<string, string>();
+  for (const m of text.matchAll(/([0-9a-f]{40}) (HEAD|refs\/[^\s\0]+?)(\^\{\})?(?=[\s\0]|$)/g)) (m[3] ? peeled : direct).set(m[2], m[1]);
+  for (const [k, v] of peeled) direct.set(k, v);
+  return direct;
+}
+export const gitRefsUrl = (repository: string): string => `https://github.com/${repository}.git/info/refs?service=git-upload-pack`;
+/** 저장소의 참조 목록을 읽는다(실패하면 null — drift 판정에서 "모름"으로 남긴다). */
+export async function fetchGitRefs(repository: string, fetchText: FetchTextFn): Promise<Map<string, string> | null> {
+  try {
+    const refs = parseGitRefs(await fetchText(gitRefsUrl(repository), DRIFT_TIMEOUT_MS));
+    return refs.size ? refs : null;
+  } catch { return null; }
 }
 
 async function checkTags(repository: string, pinnedTag: string, pinnedCommit: string, fetchText: FetchTextFn, token: string | null): Promise<TagDrift> {
@@ -151,18 +191,31 @@ async function checkTags(repository: string, pinnedTag: string, pinnedCommit: st
     { url: `https://github.com/${repository}/tags` },
   ];
   const errors: string[] = [];
+  // v1.27: git 참조 목록 — 태그가 가리키는 커밋을 알 수 있어 "옮겨진 태그"를 잡고, API·태그 페이지가 막혔을 때의 태그 목록으로도 쓴다
+  const refs = await fetchGitRefs(repository, fetchText);
+  const gitTags = refs ? [...refs.keys()].filter((r) => r.startsWith("refs/tags/")).map((r) => r.slice("refs/tags/".length)) : [];
+  const tagCommit = refs ? (refs.get(`refs/tags/${pinnedTag}`) ?? null) : null;
+  const movedInfo = refs ? { tagCommit, moved: tagCommit !== pinnedCommit } : { tagCommit: null, moved: null };
   for (const a of attempts) {
     try {
       // 주입된 fetchText 는 헤더를 받지 않는다(토큰은 기본 구현에서만 쓴다)
       const text = a.headers && fetchText === defaultFetchText ? await fetchWithHeaders(a.url, a.headers) : await fetchText(a.url, DRIFT_TIMEOUT_MS);
       const parsed = parseTagList(text, repository);
       if (!parsed) { errors.push(`${a.url}: 태그 목록을 해석하지 못함`); continue; }
-      return { ...base, newerTags: newerTagsThan(parsed.tags, pinnedTag), seen: parsed.tags.length, source: parsed.source };
+      // 태그 페이지는 한 쪽만 보이므로 참조 목록의 태그를 합친다
+      const tags = [...new Set([...parsed.tags, ...gitTags])];
+      return { ...base, ...movedInfo, newerTags: newerTagsThan(tags, pinnedTag), seen: tags.length, source: parsed.source };
     } catch (error) {
       errors.push(`${a.url}: ${(error as Error).message}`);
     }
   }
-  return { ...base, error: errors.join(" / ") };
+  if (gitTags.length) return { ...base, ...movedInfo, newerTags: newerTagsThan(gitTags, pinnedTag), seen: gitTags.length, source: "git" };
+  return { ...base, ...movedInfo, error: errors.join(" / ") };
+}
+/** GitHub API 를 읽는다 — GITHUB_TOKEN 이 있으면 붙인다(익명 한도 60회/시간). */
+export async function githubApiText(url: string): Promise<string> {
+  const token = process.env.GITHUB_TOKEN;
+  return fetchWithHeaders(url, token ? { Authorization: `Bearer ${token}` } : {});
 }
 async function fetchWithHeaders(url: string, headers: Record<string, string>): Promise<string> {
   const controller = new AbortController();
@@ -254,6 +307,12 @@ export async function checkCatalogDrift(deps: CatalogDriftDeps = {}): Promise<Ca
     warnings.push(`egovframe-common-components 에 대응표 근거(${components.pinnedTag})보다 새 태그가 있습니다: ${components.newerTags.join(", ")}`);
     procedure.push(`catalog/migration-mapping.json 의 components.toTag 를 ${components.newerTags[0]} 로 올리고 규칙을 다시 생성(공통컴포넌트 카탈로그 generate:catalog 도 같은 태그로 갱신)`);
   }
+  for (const t of [runtime, components]) {
+    if (!t?.moved) continue;
+    const name = t.repository.split("/")[1];
+    warnings.push(t.tagCommit ? `${name} 의 ${t.pinnedTag} 태그가 옮겨졌습니다(고정 ${t.pinnedCommit.slice(0, 7)} → 지금 ${t.tagCommit.slice(0, 7)}) — 규칙은 고정 커밋 기준이라 그대로 동작하지만, 같은 태그 이름이 다른 내용을 가리킵니다` : `${name} 의 ${t.pinnedTag} 태그가 없어졌습니다(고정 커밋 ${t.pinnedCommit.slice(0, 7)}) — upstream 이 태그를 지웠거나 이력을 다시 썼습니다`);
+    procedure.push(`${name} 의 옮겨진 ${t.pinnedTag} 태그: 고정 커밋과 새 커밋의 차이를 확인하고 catalog/migration-mapping.json 의 toCommit 을 새 커밋으로 올려 규칙을 다시 생성`);
+  }
   const parentFlags: string[] = [];
   for (const p of parents) {
     if (p.newerVersions.length) {
@@ -266,7 +325,7 @@ export async function checkCatalogDrift(deps: CatalogDriftDeps = {}): Promise<Ca
   if (bootBom?.sha256Changed) warnings.push(`spring-boot-dependencies ${bootBom.version} pom 의 sha256 이 고정값과 다릅니다(Maven Central 재배포) — 기준을 다시 생성해 확인하세요`);
   if (warnings.length) procedure.push("CHANGELOG.md 에 갱신 내용을 적고 버전을 올려 릴리스");
   const errors = [runtime, components, ...parents, bootBom].filter((x) => x && x.error).length;
-  const upToDate = !provisional.some((p) => p.tagged || p.rteBom?.sha256Changed) && !runtime.newerTags.length && !(components?.newerTags.length) && parents.every((p) => !p.newerVersions.length && !p.sha256Changed) && !bootBom?.sha256Changed;
+  const upToDate = !provisional.some((p) => p.tagged || p.rteBom?.sha256Changed) && !runtime.newerTags.length && !(components?.newerTags.length) && !runtime.moved && !components?.moved && parents.every((p) => !p.newerVersions.length && !p.sha256Changed) && !bootBom?.sha256Changed;
   return {
     migrationRules: { surveyedAt: rules.surveyedAt, runtime, components },
     dependencyBaseline: { surveyedAt: baseline.surveyedAt, rte: baseline.rte.version, parents, bootBom },
@@ -284,7 +343,7 @@ export function renderCatalogDriftLines(r: CatalogDriftResult): string[] {
   const tagLine = (label: string, t: TagDrift | null) => {
     if (!t) return;
     if (t.error) L.push(`  - ${label}: 확인 실패 (${t.error})`);
-    else L.push(`  - ${label}: 고정 ${t.pinnedTag}(${t.pinnedCommit.slice(0, 7)}) · 조회 ${t.seen}개(${t.source}) · 새 태그 ${t.newerTags.length ? t.newerTags.join(", ") : "없음"}`);
+    else L.push(`  - ${label}: 고정 ${t.pinnedTag}(${t.pinnedCommit.slice(0, 7)}) · 조회 ${t.seen}개(${t.source}) · 새 태그 ${t.newerTags.length ? t.newerTags.join(", ") : "없음"}${t.moved ? ` · ⚠️ 태그 ${t.tagCommit ? `옮겨짐(지금 ${t.tagCommit.slice(0, 7)})` : "없어짐"}` : t.moved === false ? " · 태그 위치 동일" : ""}`);
   };
   L.push(`- 규칙 카탈로그(migration-rules, 조사일 ${r.migrationRules.surveyedAt})`);
   tagLine("egovframe-runtime", r.migrationRules.runtime);

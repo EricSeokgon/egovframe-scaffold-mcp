@@ -68,7 +68,7 @@ await rejects(() => prepareOfflineBundle({ ...base, outputDir: out, dryRun: fals
 const bad = path.join(root, "bad");
 await rejects(() => prepareOfflineBundle({ ...base, outputDir: bad, dryRun: false, include: ["components"], download: async () => ({ buffer: Buffer.from("tampered"), lastModified: null }) }), /고정 지문과 다릅니다/, "고정 지문이 다른 아카이브는 거부");
 assert(!existsSync(bad) && !readdirSync(root).some((x) => x.includes(".partial-")), "실패하면 아무것도 남기지 않음");
-assert(bundleTemplateList().length === 12 && bundleTemplateList().every((t) => t.archive && t.url.startsWith("https://media.githubusercontent.com/")) && /^https:\/\/codeload\.github\.com\/eGovFramework\/egovframe-template-simple-backend\/zip\/[0-9a-f]{40}$/.test(bundleTemplateList(["simple-backend"])[0].url), "기본 템플릿: 고정 지문 Initializr zip 12종, 저장소 템플릿은 지정 시 codeload(v1.26.2: 고정 커밋 — create_egovframe_project 가 받는 것과 같은 URL)");
+assert(bundleTemplateList().length === 13 && bundleTemplateList().every((t) => t.archive && t.url.startsWith("https://media.githubusercontent.com/")) && /^https:\/\/codeload\.github\.com\/eGovFramework\/egovframe-template-simple-backend\/zip\/[0-9a-f]{40}$/.test(bundleTemplateList(["simple-backend"])[0].url), "기본 템플릿: 고정 지문 Initializr zip 13종, 저장소 템플릿은 지정 시 codeload(v1.26.2: 고정 커밋 — create_egovframe_project 가 받는 것과 같은 URL)");
 
 // ── 번들 읽기(폐쇄망 쪽) ─────────────────────────────────
 process.env[BUNDLE_ENV] = out; resetBundleCache();

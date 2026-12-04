@@ -6,7 +6,7 @@
       "repository": "eGovFramework/egovframe-vscode-initializr",
       "branch": "main",
       "path": "templates/templates-projects.json",
-      "surveyedAt": "2026-12-01",
+      "surveyedAt": "2026-12-02",
       "entries": 23,
       "sha256": "31f7dc08695efe912182ab83ec02daa458b3e8325ec3fb63356c88e39d15d5b7"
     },
@@ -22,14 +22,14 @@
     },
     "mcp": {
       "source": "src/project.ts TEMPLATES",
-      "templates": 22
+      "templates": 23
     }
   },
   "coverage": {
     "initializrProjects": 23,
-    "coveredByMcp": 21,
-    "uncovered": 2,
-    "mcpTemplates": 22,
+    "coveredByMcp": 22,
+    "uncovered": 1,
+    "mcpTemplates": 23,
     "mcpOnly": 2
   },
   "projects": [
@@ -47,6 +47,8 @@
       "mcp": {
         "repository": "eGovFramework/egovframe-vscode-initializr",
         "branch": "main",
+        "rteVersion": "5.1.0",
+        "surveyedAt": "2026-12-02",
         "multiProject": false,
         "archive": {
           "kind": "initializr-zip",
@@ -73,6 +75,15 @@
         "repository": "eGovFramework/egovframe-simple-homepage-template",
         "branch": "main",
         "commit": "04b9e2e55f40a107c2dadec205d1632db497db8d",
+        "rteVersion": "5.1.0",
+        "surveyedAt": "2026-11-30",
+        "previous": [
+          {
+            "commit": "3e8716547cdbefde53a4c7d6be96dd23df7ab826",
+            "rteVersion": "5.0.1",
+            "surveyedAt": "2026-12-03"
+          }
+        ],
         "multiProject": false
       }
     },
@@ -91,6 +102,15 @@
         "repository": "eGovFramework/egovframe-portal-site-template",
         "branch": "main",
         "commit": "b1f8a97f42e913d75fa2b30fbc550ed39a4983d0",
+        "rteVersion": "5.1.0",
+        "surveyedAt": "2026-11-30",
+        "previous": [
+          {
+            "commit": "333736ef44655905634e09390718ade988aad50c",
+            "rteVersion": "5.0.1",
+            "surveyedAt": "2026-12-03"
+          }
+        ],
         "multiProject": false
       }
     },
@@ -109,6 +129,15 @@
         "repository": "eGovFramework/egovframe-enterprise-business-template",
         "branch": "main",
         "commit": "e45d38d69e68315718f81a13fad6ad76f42a352f",
+        "rteVersion": "5.1.0",
+        "surveyedAt": "2026-11-30",
+        "previous": [
+          {
+            "commit": "8714bb4482934b4ced0ba4446855abbc6c75d7c6",
+            "rteVersion": "5.0.1",
+            "surveyedAt": "2026-12-03"
+          }
+        ],
         "multiProject": false
       }
     },
@@ -140,6 +169,8 @@
       "mcp": {
         "repository": "eGovFramework/egovframe-vscode-initializr",
         "branch": "main",
+        "rteVersion": "5.1.0",
+        "surveyedAt": "2026-12-02",
         "multiProject": false,
         "archive": {
           "kind": "initializr-zip",
@@ -166,6 +197,15 @@
         "repository": "eGovFramework/egovframe-template-simple-backend",
         "branch": "main",
         "commit": "8194e04822d439e204f0a21f2d2840c7ec0ec807",
+        "rteVersion": "5.1.0",
+        "surveyedAt": "2026-11-30",
+        "previous": [
+          {
+            "commit": "dc30c90f0c6ebbb731e8e50f37d511585456909c",
+            "rteVersion": "5.0.1",
+            "surveyedAt": "2026-12-03"
+          }
+        ],
         "multiProject": false
       }
     },
@@ -184,6 +224,7 @@
         "repository": "eGovFramework/egovframe-template-simple-react",
         "branch": "main",
         "commit": "48520d5c729f63f8a6a908067de4c97fe3bb39ba",
+        "surveyedAt": "2026-11-30",
         "multiProject": false
       }
     },
@@ -202,6 +243,15 @@
         "repository": "eGovFramework/egovframe-msa-common-components",
         "branch": "main",
         "commit": "74fa45a85e786cdb1ab8e4477091d61f5dc451b0",
+        "rteVersion": "5.1.0",
+        "surveyedAt": "2026-11-30",
+        "previous": [
+          {
+            "commit": "d4c57063d26668a5b1fb4f19a8b9fbdc980b3021",
+            "rteVersion": "5.0.1",
+            "surveyedAt": "2026-12-03"
+          }
+        ],
         "multiProject": true
       }
     },
@@ -219,6 +269,8 @@
       "mcp": {
         "repository": "eGovFramework/egovframe-vscode-initializr",
         "branch": "main",
+        "rteVersion": "5.1.0",
+        "surveyedAt": "2026-12-02",
         "multiProject": true,
         "archive": {
           "kind": "initializr-zip",
@@ -244,6 +296,8 @@
       "mcp": {
         "repository": "eGovFramework/egovframe-vscode-initializr",
         "branch": "main",
+        "rteVersion": "5.1.0",
+        "surveyedAt": "2026-12-02",
         "multiProject": true,
         "archive": {
           "kind": "initializr-zip",
@@ -265,9 +319,22 @@
         "pomFile": "egovframe-modulith-common-components-pom.xml",
         "version": "5.1.0"
       },
-      "mcpTemplate": null,
-      "mcp": null,
-      "note": "2026-12-01 Initializr 에 새로 생긴 모듈리스 공통컴포넌트 — 아직 MCP 템플릿으로 조달하지 않는다(v1.27 에서 검토)"
+      "mcpTemplate": "modulith-common-components",
+      "mcp": {
+        "repository": "eGovFramework/egovframe-vscode-initializr",
+        "branch": "main",
+        "rteVersion": "5.1.0",
+        "surveyedAt": "2026-12-03",
+        "multiProject": false,
+        "archive": {
+          "kind": "initializr-zip",
+          "commit": "075a5248e2d82197b8364383709d99cd87bd70ec",
+          "path": "templates/projects/examples/egovframe-modulith-common-components.zip",
+          "sha256": "8e9b29677eca44cda2a7ed247b548f62f762605f4d218a77c396998efdf40549",
+          "bytes": 10101763
+        }
+      },
+      "note": "2026-12-01 Initializr 에 새로 생긴 모듈리스 공통컴포넌트(Spring Modulith, Boot jar 단일 모듈) — v1.27 부터 zip(Git LFS)을 commit·sha256 고정으로 조달한다"
     },
     {
       "id": "egov-mobile-web",
@@ -283,6 +350,8 @@
       "mcp": {
         "repository": "eGovFramework/egovframe-vscode-initializr",
         "branch": "main",
+        "rteVersion": "5.1.0",
+        "surveyedAt": "2026-12-02",
         "multiProject": false,
         "archive": {
           "kind": "initializr-zip",
@@ -308,6 +377,8 @@
       "mcp": {
         "repository": "eGovFramework/egovframe-vscode-initializr",
         "branch": "main",
+        "rteVersion": "5.1.0",
+        "surveyedAt": "2026-12-02",
         "multiProject": false,
         "archive": {
           "kind": "initializr-zip",
@@ -334,6 +405,15 @@
         "repository": "eGovFramework/egovframe-mobile-device-api",
         "branch": "main",
         "commit": "98972afa50d74b95bfb851e3dcf31d88446a1044",
+        "rteVersion": "5.1.0",
+        "surveyedAt": "2026-11-30",
+        "previous": [
+          {
+            "commit": "a2c73f3cd2f2139b7d4d3bbad24ce9d1c42feb9a",
+            "rteVersion": "5.0.0",
+            "surveyedAt": "2026-12-03"
+          }
+        ],
         "multiProject": true
       }
     },
@@ -351,6 +431,8 @@
       "mcp": {
         "repository": "eGovFramework/egovframe-vscode-initializr",
         "branch": "main",
+        "rteVersion": "5.1.0",
+        "surveyedAt": "2026-12-02",
         "multiProject": false,
         "archive": {
           "kind": "initializr-zip",
@@ -376,6 +458,8 @@
       "mcp": {
         "repository": "eGovFramework/egovframe-vscode-initializr",
         "branch": "main",
+        "rteVersion": "5.1.0",
+        "surveyedAt": "2026-12-02",
         "multiProject": false,
         "archive": {
           "kind": "initializr-zip",
@@ -401,6 +485,8 @@
       "mcp": {
         "repository": "eGovFramework/egovframe-vscode-initializr",
         "branch": "main",
+        "rteVersion": "5.1.0",
+        "surveyedAt": "2026-12-02",
         "multiProject": false,
         "archive": {
           "kind": "initializr-zip",
@@ -426,6 +512,8 @@
       "mcp": {
         "repository": "eGovFramework/egovframe-vscode-initializr",
         "branch": "main",
+        "rteVersion": "5.1.0",
+        "surveyedAt": "2026-12-02",
         "multiProject": false,
         "archive": {
           "kind": "initializr-zip",
@@ -451,6 +539,8 @@
       "mcp": {
         "repository": "eGovFramework/egovframe-vscode-initializr",
         "branch": "main",
+        "rteVersion": "5.1.0",
+        "surveyedAt": "2026-12-02",
         "multiProject": false,
         "archive": {
           "kind": "initializr-zip",
@@ -476,6 +566,8 @@
       "mcp": {
         "repository": "eGovFramework/egovframe-vscode-initializr",
         "branch": "main",
+        "rteVersion": "5.1.0",
+        "surveyedAt": "2026-12-02",
         "multiProject": false,
         "archive": {
           "kind": "initializr-zip",
@@ -502,6 +594,15 @@
         "repository": "eGovFramework/egovframe-ai-rag",
         "branch": "main",
         "commit": "9fec32d2bdf5f20d1e8744cfd44c12bb73b10160",
+        "rteVersion": "5.1.0",
+        "surveyedAt": "2026-11-30",
+        "previous": [
+          {
+            "commit": "9195736cb3c56afd13152d43ba5aaf1cad02a7c5",
+            "rteVersion": "5.0.0",
+            "surveyedAt": "2026-12-03"
+          }
+        ],
         "multiProject": true
       },
       "note": "MCP 의 ai-rag 는 spring-ai·langchain4j 두 모듈을 함께 담은 멀티 프로젝트라 Initializr 의 두 항목이 같은 템플릿에 대응한다"
@@ -521,6 +622,15 @@
         "repository": "eGovFramework/egovframe-ai-rag",
         "branch": "main",
         "commit": "9fec32d2bdf5f20d1e8744cfd44c12bb73b10160",
+        "rteVersion": "5.1.0",
+        "surveyedAt": "2026-11-30",
+        "previous": [
+          {
+            "commit": "9195736cb3c56afd13152d43ba5aaf1cad02a7c5",
+            "rteVersion": "5.0.0",
+            "surveyedAt": "2026-12-03"
+          }
+        ],
         "multiProject": true
       },
       "note": "MCP 의 ai-rag 는 spring-ai·langchain4j 두 모듈을 함께 담은 멀티 프로젝트라 Initializr 의 두 항목이 같은 템플릿에 대응한다"
@@ -532,6 +642,15 @@
       "repository": "eGovFramework/egovframe-web-sample",
       "branch": "main",
       "commit": "6e2493d4854118c4e36887424a53c361cc6a77f5",
+      "rteVersion": "5.1.0",
+      "surveyedAt": "2026-11-30",
+      "previous": [
+        {
+          "commit": "9dc46fdf8cc5c792e11d76da40c92b665a9e7309",
+          "rteVersion": "5.0.1",
+          "surveyedAt": "2026-12-03"
+        }
+      ],
       "multiProject": false,
       "note": "게시판 샘플 저장소. Initializr 의 egov-web(빈 골격)은 MCP 의 web 템플릿에 대응한다"
     },
@@ -540,6 +659,15 @@
       "repository": "eGovFramework/egovframe-msa-edu",
       "branch": "main",
       "commit": "e9189d46643ec94b0b0521c7dfdebf69f18820e9",
+      "rteVersion": "5.1.0",
+      "surveyedAt": "2026-11-30",
+      "previous": [
+        {
+          "commit": "8767ea12eca32647ef363adee252ed6e0b466adc",
+          "rteVersion": "5.0.0",
+          "surveyedAt": "2026-12-03"
+        }
+      ],
       "multiProject": true,
       "note": "Initializr 카탈로그에 없는 MCP 단독 템플릿(클라우드 네이티브 교육용 멀티 프로젝트)"
     }

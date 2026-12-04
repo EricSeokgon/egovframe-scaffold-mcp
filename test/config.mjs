@@ -51,10 +51,11 @@ for (const e of catalog.entries) {
     assert(allowed.includes(String(e.defaults[field])), `기본값이 선택지 안: ${e.id}.${field}`);
   }
 }
-assert(files === 49, `동봉 템플릿 파일 49개 — 실제 ${files}`);
+assert(files === 50, `동봉 템플릿 파일 50개 — 실제 ${files}`);
 assert(getConfigTemplate("logging-jdbc").excluded?.[0]?.format === "properties" && !getConfigTemplate("logging-jdbc").formats.properties, "내용이 형식과 다른 upstream 파일은 큐레이션으로 제외");
 const timeRolling = getConfigTemplate("logging-time-rolling-file");
-assert(!timeRolling.formats.javaConfig && timeRolling.upstreamMissing?.[0]?.format === "javaConfig", "upstream 에 없는 javaConfig 는 제외하고 사유 기록");
+// v1.27: upstream 이 빠져 있던 timeBasedRollingFile-java.hbs 를 추가했다(Initializr 075a524) — 이제 누락 형식이 없다
+assert(timeRolling.formats.javaConfig?.file === "logging/timeBasedRollingFile-java.hbs" && !timeRolling.upstreamMissing, "logging-time-rolling-file 의 javaConfig 가 upstream 에 생겨 동봉됨(누락 기록 없음)");
 assert(["logging-console", "logging-file", "logging-rolling-file", "logging-time-rolling-file"].every((id) => getConfigTemplate(id).formats.yaml && getConfigTemplate(id).formats.properties), "logging 계열은 yaml·properties 제공");
 rejects(() => renderConfig("logging-jdbc", "properties"), /XML 내용이라/, "제외 형식은 사유와 함께 거부");
 
@@ -75,7 +76,7 @@ for (const e of catalog.entries) {
     if (format === "properties") assert(/^(appender|rootLogger|logger|status|name)\b/m.test(r.content), `properties 키: ${e.id}`);
   }
 }
-assert(rendered === 49, `렌더링 49건 — 실제 ${rendered}`);
+assert(rendered === 50, `렌더링 50건 — 실제 ${rendered}`);
 
 /* ── 3. 분기·필드 덮어쓰기 ──────────────────────────── */
 const c3p0 = renderConfig("datasource", "xml", { rdoType: "C3P0", txtPasswd: "pw" });
@@ -99,7 +100,7 @@ assert(renderConfig("logging-rolling-file", "yaml", { txtMaxIndex: "7" }).conten
 rejects(() => renderConfig("nope", "xml"), /알 수 없는 설정 템플릿/, "미존재 id 거부");
 rejects(() => renderConfig("datasource", "toml"), /format 은/, "미지원 형식 거부");
 rejects(() => renderConfig("datasource", "yaml"), /yaml 형식을 제공하지 않습니다/, "템플릿이 없는 형식 거부");
-rejects(() => renderConfig("logging-time-rolling-file", "javaConfig"), /upstream 카탈로그는 .* 가리키지만/, "upstream 누락 형식은 사유와 함께 거부");
+{ const r = renderConfig("logging-time-rolling-file", "javaConfig"); assert(typeof r.content === "string" && r.content.includes("class "), "logging-time-rolling-file javaConfig 렌더링(upstream 추가분)"); }
 rejects(() => renderConfig("datasource", "xml", { txtNope: "x" }), /템플릿에 없는 필드/, "알 수 없는 필드 거부");
 rejects(() => renderConfig("datasource", "xml", { rdoType: "HikariCP" }), /허용되지 않습니다 \(DBCP\|C3P0\|JDBC\)/, "선택지 밖 값 거부");
 const v = validateConfigFields(getConfigTemplate("datasource"), { rdoType: "C3P0", txtUrl: "x", txtConfigPackage: "a.b" });

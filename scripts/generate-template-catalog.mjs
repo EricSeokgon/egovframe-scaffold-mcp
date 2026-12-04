@@ -3,7 +3,7 @@
  * 공식 프로젝트 템플릿 카탈로그를 한 파일로 합친다 → catalog/templates.json (v0.26)
  *
  * 세 곳에 흩어져 있던 "어떤 공식 프로젝트가 있는가"를 하나의 스키마로 모은다.
- *   1) Initializr  : templates/templates-projects.json (프로젝트 22종, zip + pom 스냅샷)
+ *   1) Initializr  : templates/templates-projects.json (프로젝트 23종, zip + pom 스냅샷)
  *   2) MCP         : src/project.ts 의 TEMPLATES (공식 저장소 직접 조달, dist/index.js 로 재수출)
  *   3) Development : eGovFrameTemplates/wizards.xml (설정 스니펫 마법사 카테고리)
  *
@@ -88,6 +88,7 @@ export function fromMcpTemplates(templates) {
     branch: t.branch,
     // v1.26.2: 저장소 템플릿의 고정 커밋
     ...(t.commit ? { commit: t.commit } : {}),
+    ...(t.rteVersion ? { rteVersion: t.rteVersion } : {}), ...(t.surveyedAt ? { surveyedAt: t.surveyedAt } : {}), ...(t.previous?.length ? { previous: t.previous } : {}),
     description: t.description,
     multiProject: Boolean(t.multiProject),
     // zip 조달 템플릿은 고정 지문을 카탈로그에 함께 싣는다 — sync 가 upstream LFS 포인터와 대조한다
@@ -113,7 +114,7 @@ export function mergeCatalog(initializrEntries, mcpEntries, mapping) {
       ...e,
       mcpTemplate,
       mcp: mcp
-        ? { repository: mcp.repository, branch: mcp.branch, ...(mcp.commit ? { commit: mcp.commit } : {}), multiProject: mcp.multiProject, ...(mcp.archive ? { archive: mcp.archive } : {}) }
+        ? { repository: mcp.repository, branch: mcp.branch, ...(mcp.commit ? { commit: mcp.commit } : {}), ...(mcp.rteVersion ? { rteVersion: mcp.rteVersion } : {}), ...(mcp.surveyedAt ? { surveyedAt: mcp.surveyedAt } : {}), ...(mcp.previous?.length ? { previous: mcp.previous } : {}), multiProject: mcp.multiProject, ...(mcp.archive ? { archive: mcp.archive } : {}) }
         : null,
       ...(curated.note ? { note: curated.note } : {}),
     };
@@ -125,6 +126,7 @@ export function mergeCatalog(initializrEntries, mcpEntries, mapping) {
       repository: m.repository,
       branch: m.branch,
       ...(m.commit ? { commit: m.commit } : {}),
+      ...(m.rteVersion ? { rteVersion: m.rteVersion } : {}), ...(m.surveyedAt ? { surveyedAt: m.surveyedAt } : {}), ...(m.previous?.length ? { previous: m.previous } : {}),
       multiProject: m.multiProject,
       ...(mapping.mcpOnlyNotes?.[m.id] ? { note: mapping.mcpOnlyNotes[m.id] } : {}),
     }));
