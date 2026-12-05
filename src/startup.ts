@@ -243,6 +243,9 @@ export async function verifyStartup(opts: StartupOptions): Promise<StartupResult
   const probePath = opts.path ?? (runtime === "boot" && p.actuator ? `${contextPath}/actuator/health` : `${contextPath}/`);
   if (!/^\/[\w\-./]*$/.test(probePath)) throw new Error(L(`path 는 / 로 시작하는 경로여야 합니다: ${probePath}`, `path must start with /: ${probePath}`));
   const url = p.web ? `http://127.0.0.1:${port}${probePath}` : null;
+  // v1.28: Spring Boot 기본 보안은 /actuator/health 를 열어 두므로, 보안 스타터가 있으면 health 의 200 이 업무 경로의 인가 상태를 말해 주지 않는다(5.1.0 boot-web 실측: health 200 · "/" 401)
+  if (!opts.path && runtime === "boot" && p.actuator && /<artifactId>\s*(spring-boot-starter-security|egovframe-boot-starter-security)\s*<\/artifactId>|['":](spring-boot-starter-security|egovframe-boot-starter-security)['":]/.test(buildText))
+    notes.push(L(`확인 경로가 ${probePath} 입니다 — 보안 스타터가 있어도 Spring Boot 기본 보안이 health 를 열어 두므로, 업무 경로의 인가(401 여부)는 path="/" 처럼 업무 경로로 다시 확인하세요.`, `The probe path is ${probePath} — Spring Boot's default security leaves health open even with a security starter, so check authorization (whether you get 401) on a business path such as path="/".`));
   const base: Omit<StartupResult, "command" | "success" | "started" | "durationMs" | "chain" | "logTail"> = { projectDir, runtime, buildTool, port, url, notes };
   let log = "";
   const cap = (s: string) => { log += s; if (log.length > 4_000_000) log = log.slice(-3_000_000); };

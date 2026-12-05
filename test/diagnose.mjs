@@ -33,6 +33,13 @@ const r2 = diagnoseProject({ projectDir: empty });
 assert(r2.buildSystem === "unknown", "빈 디렉터리 → 빌드 unknown");
 assert(r2.issues.length > 0, "빈 디렉터리 → 이슈 존재");
 
+// v1.28: RTE 버전 속성·의존성 버전 없이 공식 parent 만 있는 5.1.0 프로젝트(boot-web·modulith zip) → parent 버전이 RTE 버전
+const parentOnly = mkdtempSync(path.join(tmpdir(), "egovdiag-parent-"));
+writeFileSync(path.join(parentOnly, "pom.xml"), "<project>\n  <parent>\n    <groupId>org.egovframe.boot</groupId>\n    <artifactId>egovframe-boot-starter-parent</artifactId>\n    <version>5.1.0</version>\n  </parent>\n  <dependencies><dependency><groupId>org.egovframe.rte</groupId><artifactId>egovframe-rte-ptl-mvc</artifactId></dependency></dependencies>\n</project>\n");
+const r3 = diagnoseProject({ projectDir: parentOnly });
+assert(r3.egovVersion === "5.1.0" && !r3.issues.some((x) => x.includes("버전을 자동 검출하지 못했습니다")), `parent 만 있는 5.1.0 → RTE 5.1.0 (${r3.egovVersion})`);
+rmSync(parentOnly, { recursive: true, force: true });
+
 rmSync(root, { recursive: true, force: true });
 rmSync(empty, { recursive: true, force: true });
 if (process.exitCode) { console.error("diagnose FAIL"); } else { console.log("diagnose OK"); }

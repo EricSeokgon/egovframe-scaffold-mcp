@@ -20,7 +20,7 @@ const root = mkdtempSync(path.join(tmpdir(), "egovupdate-live-"));
 // 실측 고정값(2026-10-15, 5.1.0 은 2026-10-22, Initializr 고정 commit · 의존성 기준 동봉본) — 바뀌면 원인(템플릿·기준·parent)을 확인하고 갱신한다
 const EXPECT = {
   "web-sample": { ref: TEMPLATE_COMMITS["web-sample@5.0.1"], parent: "egovframe-web-config-parent", changes: ["html-tag-filter"], outdated: [6, 4], grade: ["C", "B"], outdated51: 2, auto51: 1 },
-  "simple-backend": { ref: TEMPLATE_COMMITS["simple-backend@5.0.1"], parent: "egovframe-boot-starter-parent", changes: [], outdated: [3, 1], grade: ["C", "C"], outdated51: 3, auto51: 2 }, // 5.1.0: parent + JUnit MediaType 보정(테스트 1개)
+  "simple-backend": { ref: TEMPLATE_COMMITS["simple-backend@5.0.1"], parent: "egovframe-boot-starter-parent", changes: [], outdated: [3, 1], grade: ["C", "C"], outdated51: 3, auto51: 1 }, // 5.1.0: parent 만 — v1.28: Beta 2 parent 는 JUnit 5.12.2 라 MediaType 보정 없음(Beta 1 때는 2)
 };
 
 // v1.6: 5.1.0 은 GitHub 태그 없이 저장소에만 있어 같은 버전 번호로 다시 올라올 수 있다(2026-10-26: web parent 가 Jakarta EE 9 로 재배포).

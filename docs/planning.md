@@ -2,7 +2,7 @@
 
 버전별 기획 원문과 결과, 선행 조사를 그대로 남긴 기록입니다. 현재 사용법은 [README](../README.md), 변경 내용은 [CHANGELOG](../CHANGELOG.md)를 보세요.
 
-## 진행 현황 (버전별 요약) (2026-12-03)
+## 진행 현황 (버전별 요약) (2026-12-05)
 
 - **소스 기준**: v1.8.0(`package.json`), 도구 36종 + CLI 명령 13종·공식 템플릿 22종·설정 템플릿 21종·카탈로그 190항목(공통컴포넌트 v5.0.7).
 - **안전성 기준선 완료**: [PR #7](https://github.com/EricSeokgon/egovframe-scaffold-mcp/pull/7)~[#16](https://github.com/EricSeokgon/egovframe-scaffold-mcp/pull/16)을 반영해 provenance·strict assertion·safe remove와 프로젝트 생성/레시피/직접 조립/AI 조립/업그레이드 transaction을 갖췄습니다.
@@ -42,6 +42,7 @@
 - **v0.33.0 추가**: `migrate_egovframe_project` 3단계 — `verify=true` 가 compile 을 실행해 컴파일 오류를 수동 항목과 연결하고 "처리하면 해결될 오류 수" 순 작업 목록을 냅니다(javac `symbol:`/`location:` 파싱). 규칙 카탈로그(schemaVersion 2)에 공통컴포넌트 3.x→5.x 대응표(`egovframe-common-components` v3.10.0↔v5.0.6, 제거 54·이동 4)를 추가해 `egovframework.com.*` 제거·이동 클래스를 진단하고, 3.x 공통컴포넌트 소스가 섞인 프로젝트에는 컴포넌트 단위 재조립 권고(`skipComponents` 로 치환 제외)를 냅니다.
 - **v1.9.0 완료**: 취약 의존성 자동 조치 `fix_egovframe_dependencies`(도구 37종·CLI `fix-deps`) — parent 상향·고정 해제·좌표 교체·취약 버전 상향, 공식 msa-common-components 권고 47 → 3·compile 통과([결과](#v190-결과-2026-10-29)).
 - **v1.10.0 완료**: DB 준비·적재 확인 `prepare_egovframe_database`(도구 38종·CLI `db`) — 공통컴포넌트 전체 MySQL 8.4·PostgreSQL 16 적재 통과, upstream #1386·#1387 재현과 해결, 선별본이 빠뜨린 참조 테이블 보완([결과](#v1100-결과-2026-10-29)).
+- **v1.28.0 완료**: 5.1.0 대응 3단계 — 규칙 근거를 `v5.1.0-Beta-2` 태그·재배포 parent 로, 관리에서 빠진 버전 없는 의존성(`unversioned`·`unmanaged-dependency`), 로컬 Maven 저장소의 재배포 전 사본, 5.1.0 MSA compose 기동, Classic 보안 구성 점검·permitAll 전체 경로 규칙, 보안 스타터 재실측([결과](#v1280-결과-2026-12-05)).
 - **v1.27.0 완료**: 5.1.0 기준 정렬 — 템플릿 23종의 고정 지점(커밋·표준프레임워크 버전·조사일)을 카탈로그에, `rteVersion` 으로 5.0.x 를 고르면 5.1.0 갱신 전 고정 커밋, 새 템플릿 `modulith-common-components`, 저장소 템플릿·옮겨진 태그 감시, Initializr 설정·CRUD 템플릿 변경 반영([결과](#v1270-결과-2026-12-03)).
 - **v1.26.3 완료(긴급)**: upstream 이 12-01 에 Initializr 저장소 이력을 다시 써 zip 템플릿 12종이 404 가 된 것을 복구 — 새 커밋으로 재고정(내용 5.1.0), 고정 커밋이 사라졌을 때의 검증된 대체 경로, 새 프로젝트 목록 형식([결과](#v1263-결과-2026-12-02)).
 - **v1.26.2 완료**: 저장소 템플릿 10종을 커밋으로 고정(v1.27 의 첫 항목을 앞당김) — upstream 의 5.1.0 갱신이 날마다 이어져 실자산 테스트가 나흘 동안 아홉 번 깨졌고, 같은 명령이 날마다 다른 프로젝트를 만들고 있었음([결과](#v1262-결과-2026-11-30)).
@@ -62,7 +63,7 @@
 - **v1.13.0 완료**: 설정·비밀값 외부화 `externalize_egovframe_config`(도구 40종·CLI `externalize`) — 공식 portal-site 자리표시자+암호화 키 외부 파일로 실제 기동, 4.x 는 암호화 값 유지·키 수동([결과](#v1130-결과-2026-11-03)).
 - **v1.12.0 완료**: 사용자 수정 자동 재적용 `reapply`(재조립·업그레이드·리허설 파라미터, 도구 수 그대로) — 실자산 알려진 수정 4건 중 자동 3·충돌 1, upgrade 가 새 태그로 가지 못하던 문제 수정([결과](#v1120-결과-2026-11-02)).
 - **v1.11.0 완료**: 기동 검증 `verify_egovframe_startup`(도구 39종·CLI `startup`) — 공식 템플릿 7종 실제 기동, 깨뜨린 사본의 원인 분류, 포털·업무 템플릿의 HSQL 자동 적재 수정([결과](#v1110-결과-2026-10-30)).
-- **다음 계획**: v1.27(5.1.0 기준 정렬)까지 마쳤습니다 — 다음은 v1.28(5.1.0 대응 3단계: 규칙·기준·배포 산출물, 보안 스타터 재실측, 고정 커밋 최신화), v1.29(조치 전후 비교)입니다. 앞선 경과: v1.26(점검 기준선)·v1.26.1(카탈로그 재고정, 5.1.0 템플릿 대응)을 마쳤습니다. 11-27 에 공식 템플릿과 Initializr 가 5.1.0 으로 올라가 [기획을 다시 맞췄습니다](#선행-조사-결과-2026-11-30) — v1.27 은 5.1.0 기준 정렬(템플릿 고정·Initializr v5.1.0), v1.28 은 5.1.0 대응 3단계(규칙·기준·배포), v1.29 는 조치 전후 비교입니다.
+- **다음 계획**: v1.28(5.1.0 대응 3단계)까지 마쳤습니다 — 다음은 v1.29(조치 전후 비교)입니다. v1.28 에서 미룬 것(공통컴포넌트 v5.0.7 × 5.1.0 템플릿 조립 확인, 저장소 템플릿 고정 커밋 최신화, AI 조립물의 Beta 2 재확인)은 v1.29 앞머리에 둡니다.
 - **배포 상태**: npm 최신 배포 버전은 상단 npm 배지와 [npm 패키지 페이지](https://www.npmjs.com/package/egovframe-scaffold-mcp)를 단일 출처로 확인합니다. 이 문서의 버전 표기는 저장소 소스(`package.json`) 기준이며, git 태그 `vX.Y.Z`가 해당 배포본의 커밋을 가리킵니다.
 
 ## 로드맵
@@ -257,6 +258,16 @@ v1.26.1 을 병합하는 동안 upstream 이 크게 움직였습니다. `git` �
 - **새 템플릿 `modulith-common-components`**: Initializr 23번째 프로젝트. 단일 모듈 Boot jar(Spring Modulith 1.4.11, parent 5.1.0, 972 파일)라 기존 zip 조달 경로로 그대로 만들어지고 compile 됩니다. DB 접속은 `application.yml` 이라 `database` 값은 적용되지 않습니다(안내에 표시). 공통컴포넌트 선택 설치·배포 산출물과의 조합은 확인하지 않았습니다 → v1.28.
 - **미룬 것**: (1) 권장 갱신 목표를 5.1.0 으로 올리는 일과 5.1.0 규칙의 태그 근거는 실행환경 Final 태그가 없어 v1.28 로(지금은 문구만 사실대로). (2) 저장소 템플릿의 고정 커밋을 최신으로 올리는 일 — 4종이 움직였지만 테스트 정답을 함께 다시 재야 해 v1.28 의 5.1.0 실측과 묶습니다. (3) 5.1.0 zip(boot-web·modulith)에서 `diagnose` 가 RTE 버전을 읽지 못하는 경우(parent 만 있고 RTE 의존성 버전이 없음) — v1.28.
 - **이 작업 환경의 제약**: GitHub API·codeload 가 막혀 비교 API 경로(새 커밋 수)는 주입 테스트로만 확인했습니다. 공통컴포넌트 아카이브가 필요한 실자산 테스트(database·components·bundle)와 `ci-run-live`·배포 계열은 CI 로 확인합니다.
+
+#### v1.28.0 결과 (2026-12-05)
+
+- **선행 확인 — 5.1.0 이 다시 배포됐다**: 실행환경 태그는 여전히 `v5.1.0-Beta-2`(11-17, `617153f`)까지이고 Final 이 없습니다. 그런데 `egovframe-rte-root` 5.1.0 pom 의 sha256 이 11-10 조사 때(`8a6b085…`)와 지금(`f687c2a…`, 11-16)이 다르고, parent 관리 속성이 Beta 1 값에서 크게 바뀌었습니다 — Servlet API 6.0 → 5.0(JSP 4.0 → 3.0, JSTL 3.0 → 2.0, Faces 4.1 → 3.0 — EE 9 계열), JUnit Jupiter 6.1.3 → 5.12.2, Jackson BOM 2.22.3 → 2.21.8, Spring 6.2.19 → 6.2.19-egov.2. 의존성 기준(#107)은 이미 이 값이었지만 갱신 규칙은 Beta 1 시점이었습니다.
+- **규칙**: 근거를 브랜치 끝이 아니라 태그(`mavenSteps.tag`)로 고정하는 생성기 옵션을 넣고 다시 생성 — sources jar 비교와 태그 비교의 변경 클래스가 정확히 같았습니다(`compared: true`, 양쪽에만 있는 변경 0). 큐레이션 6건 중 `r2dbc-not-in-bom` 은 사실이 바뀌어(재배포 BOM 에 r2dbc 관리가 돌아옴) `r2dbc-repository-constructor` 로 고쳤고, JUnit 6 MediaType 항목은 5.1.0 parent 가 5.12.2 라 더 나오지 않습니다(규칙은 남김).
+- **관리에서 빠진 의존성**: 지금까지는 공식 parent 가 있으면 버전 없는 선언을 전부 "parent 관리"로 봤습니다. 실제 관리(parent 직접·import BOM 구성원·Boot BOM)만 인정하도록 바꾸자 5.0.2 → 5.1.0 web 에서 `commons-fileupload2-jakarta-servlet6` 이 빠지는 것이 드러났습니다(5.1.0 은 `…-servlet5` 관리). 달력 버전 BOM 묶음(`spring-cloud-dependencies`·`reactor-bom`)은 기준에 구성원을 펼쳐 두지 않으므로 그 groupId 는 판단하지 않습니다 — 처음 구현에서 5.1.0 msa-common-components 의 Spring Cloud 의존성 22건을 잘못 잡아 고쳤습니다. 공식 템플릿 23종·5.0.x 고정 커밋 4종 새 판정 0.
+- **로컬 Maven 저장소**: 같은 버전 번호의 재배포는 Maven 이 다시 받지 않습니다(-U 는 스냅숏만). 5.1.0 을 일찍 받은 PC 는 옛 관리 버전으로 빌드되므로, 기준 sha256 과 로컬 사본을 견줘 알립니다.
+- **5.1.0 MSA**: 5.1.0 `msa-common-components` 는 DB 를 ConfigServer 안의 HSQLDB 서버(9001, 기본 127.0.0.1 바인딩)로 바꾸고, 브로커·Redis 호스트를 `${RABBITMQ_HOST:localhost}` 처럼 자리표시자로, EgovLogin 은 Redis 비밀번호를 씁니다. 셋 다 대응한 뒤 이 작업 환경의 Docker 로 ConfigServer·Eureka·Gateway·EgovBoard·EgovLogin(+RabbitMQ·Redis)을 띄워 Eureka 등록(EGOVBOARD·EGOVLOGIN·GATEWAYSERVER UP)과 Gateway health UP 을 확인했습니다.
+- **보안**: 운영 점검을 Classic 보안 구성(`egov-security-config.properties`)으로 넓히고 permitAll 전체 경로 규칙을 더했습니다(공식 5.1.0 web 템플릿 4종 통과 — 보호자원 패턴은 모두 정규식). 보안 스타터는 5.1.0 boot-web(DATABASE/hsql 스크립트)으로 다시 재어 v1.18 규칙이 그대로 맞음을 확인 — v1.26.3 의 "HTTP 200" 은 확인 경로(`/actuator/health`) 탓이었습니다.
+- **미룬 것**: (1) 공통컴포넌트 v5.0.7 × 5.1.0 템플릿 조립 확인 — 이 작업 환경에서 공통컴포넌트 아카이브를 받을 수 없어 v1.29 로. (2) 저장소 템플릿 고정 커밋 최신화 — portal-site 가 12-04 에도 다시 바뀌어(5.1.0 갱신 3커밋, 3만 줄 삭제) 멈춘 뒤에. (3) `add_ai_components` 조립물의 Beta 2 재확인은 CI(`ai-rte-live`·`ai-hybrid-live`)에 맡김. (4) `egovframe-development` 저장소는 12-01 부터 조회되지 않아 설정 마법사 대조는 그대로.
 
 ### v1.28.0 — 표준프레임워크 5.1.0 대응 3단계 (규칙·기준·배포 산출물)
 

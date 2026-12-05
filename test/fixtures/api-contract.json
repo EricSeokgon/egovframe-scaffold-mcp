@@ -1,6 +1,6 @@
 {
-  "version": "1.27.0",
-  "base": "1.26.3",
+  "version": "1.28.0",
+  "base": "1.27.0",
   "change": "minor",
   "contract": {
     "tools": {
@@ -936,6 +936,56 @@
                 }
               }
             },
+            "localRepository": {
+              "type": "object",
+              "required": [
+                "checked",
+                "dir",
+                "stale"
+              ],
+              "properties": {
+                "checked": {
+                  "type": "integer"
+                },
+                "dir": {
+                  "type": "string"
+                },
+                "stale": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "actualSha256",
+                      "artifactId",
+                      "expectedSha256",
+                      "groupId",
+                      "path",
+                      "version"
+                    ],
+                    "properties": {
+                      "actualSha256": {
+                        "type": "string"
+                      },
+                      "artifactId": {
+                        "type": "string"
+                      },
+                      "expectedSha256": {
+                        "type": "string"
+                      },
+                      "groupId": {
+                        "type": "string"
+                      },
+                      "path": {
+                        "type": "string"
+                      },
+                      "version": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            },
             "notes": {
               "type": "array",
               "items": {
@@ -1225,6 +1275,7 @@
                   "egov-dev-flags",
                   "egov-security-default-chain",
                   "egov-security-matcher-type",
+                  "egov-security-permit-all-broad",
                   "egov-security-weak-hash",
                   "embedded-db-in-production",
                   "error-exposure",
