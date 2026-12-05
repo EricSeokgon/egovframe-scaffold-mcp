@@ -351,4 +351,40 @@ assert(r50.baseline.rte === "5.0.2" && r50.notes.some((x) => x.includes("5.1.0")
 rmSync(p51, { recursive: true, force: true });
 
 for (const d of [legacy, modern, bootProj, gradle, empty]) rmSync(d, { recursive: true, force: true });
+
+// ── v1.28: 버전 없는 선언인데 parent 가 관리하지 않음 · 로컬 Maven 저장소의 재배포 전 사본 ──
+{
+  const tmp = mkdtempSync(path.join(tmpdir(), "egov-deps-v128-"));
+  const pom = (kind, v, deps, extra = "") => `<project><modelVersion>4.0.0</modelVersion><parent><groupId>org.egovframe.${kind}</groupId><artifactId>${kind === "web" ? "egovframe-web-config-parent" : "egovframe-boot-starter-parent"}</artifactId><version>${v}</version></parent><artifactId>x</artifactId>${extra}<dependencies>${deps.map(([g, a, ver]) => `<dependency><groupId>${g}</groupId><artifactId>${a}</artifactId>${ver ? `<version>${ver}</version>` : ""}</dependency>`).join("")}</dependencies></project>`;
+  const at = (name, text) => { const d = path.join(tmp, name); mkdirSync(d, { recursive: true }); writeFileSync(path.join(d, "pom.xml"), text); return d; };
+  const b51 = loadDependencyBaseline("5.1.0"), b502 = loadDependencyBaseline("5.0.2");
+  assert(m.managedVersionIn(b502, "web", "org.apache.commons", "commons-fileupload2-jakarta-servlet6") === "2.0.0-M5" && m.managedVersionIn(b51, "web", "org.apache.commons", "commons-fileupload2-jakarta-servlet6") === null && m.managedVersionIn(b51, "web", "org.apache.commons", "commons-fileupload2-jakarta-servlet5") === "2.0.0-M5", "managedVersionIn: web 5.0.2 는 …-servlet6, 5.1.0(Beta 2, Servlet 5)은 …-servlet5 를 관리");
+  assert(m.managedVersionIn(b51, "web", "org.junit.jupiter", "junit-jupiter-api") === "5.12.2" && m.managedVersionIn(b51, "boot", "org.springframework.batch", "spring-batch-core") !== null && m.managedVersionIn(b51, "web", "com.example", "nope") === null, "managedVersionIn: import BOM 구성원(junit-bom·spring-batch-bom)은 관리, 모르는 좌표는 아님");
+  assert(JSON.stringify(m.managedAlternative(b51, "web", "org.apache.commons", "commons-fileupload2-jakarta-servlet6")) === JSON.stringify({ artifactId: "commons-fileupload2-jakarta-servlet5", version: "2.0.0-M5" }) && m.managedAlternative(b51, "web", "com.example", "nope") === null, "managedAlternative: 끝 숫자만 다른 관리 좌표");
+  assert(/spring-cloud-dependencies/.test(m.parentImportsBomFor(b51, "boot", "org.springframework.cloud") ?? "") && m.parentImportsBomFor(b51, "web", "org.springframework.cloud") === null, "parentImportsBomFor: Boot 5.1.0 parent 의 spring-cloud-dependencies(달력 버전 BOM 묶음)");
+  const w51 = at("w51", pom("web", "5.1.0", [["org.apache.commons", "commons-fileupload2-jakarta-servlet6"], ["org.springframework", "spring-test"], ["com.example", "own"], ["com.example", "own2"]], "<dependencyManagement><dependencies><dependency><groupId>com.example</groupId><artifactId>own2</artifactId><version>1.0</version></dependency></dependencies></dependencyManagement>"));
+  const r = await checkDependencies({ projectDir: w51, offline: true, mavenLocalRepository: null });
+  const f = (a) => r.findings.find((x) => x.artifactId === a && !x.version);
+  assert(f("commons-fileupload2-jakarta-servlet6").status === "unversioned" && f("commons-fileupload2-jakarta-servlet6").baseline === "org.apache.commons:commons-fileupload2-jakarta-servlet5:2.0.0-M5" && /version is missing/.test(f("commons-fileupload2-jakarta-servlet6").note) && /5\.0\.2 parent 는 2\.0\.0-M5/.test(f("commons-fileupload2-jakarta-servlet6").note), "web 5.1.0 + 버전 없는 …-servlet6 → unversioned(빌드 실패 예고) · 5.0.2 의 관리 버전 · 대안 …-servlet5");
+  assert(f("spring-test").status === "managed" && f("own").status === "unversioned" && f("own2").status === "managed" && r.summary.unversioned === 2 && r.localRepository === undefined, "spring-test(BOM 관리)는 그대로, 프로젝트 dependencyManagement 가 정한 좌표는 판단하지 않음, 저장소 확인 끔(null)");
+  const cloud = at("cloud", pom("boot", "5.1.0", [["org.springframework.cloud", "spring-cloud-starter-config"], ["io.example", "lib"]], "<dependencyManagement><dependencies><dependency><groupId>io.example</groupId><artifactId>lib-bom</artifactId><version>1</version><type>pom</type><scope>import</scope></dependency></dependencies></dependencyManagement>"));
+  const rc = await checkDependencies({ projectDir: cloud, offline: true, mavenLocalRepository: null });
+  assert(rc.summary.unversioned === 0, "parent 가 import 하는 spring-cloud-dependencies·프로젝트가 import 하는 BOM 의 groupId 는 판단하지 않음");
+  // 갱신 진단: 5.0.2 → 5.1.0 에서 관리가 빠지는 좌표
+  const w502 = at("w502", pom("web", "5.0.2", [["org.apache.commons", "commons-fileupload2-jakarta-servlet6"], ["org.springframework", "spring-test"]]));
+  const up = m.updateProject({ projectDir: w502, target: "5.1.0" });
+  const um = up.items.filter((x) => x.kind === "unmanaged-dependency");
+  assert(um.length === 1 && um[0].action === "manual" && um[0].to === "org.apache.commons:commons-fileupload2-jakarta-servlet5 (2.0.0-M5)" && um[0].line > 0 && !m.updateProject({ projectDir: w502, target: "5.0.2" }).items.some((x) => x.kind === "unmanaged-dependency"), "migrate(target=5.1.0): 관리에서 빠지는 버전 없는 좌표를 manual 로(대안 제시), 같은 계열 목표면 없음");
+  // 로컬 Maven 저장소: 기준 sha256 과 다른 parent 사본 → 재배포 전 사본
+  const repo = path.join(tmp, "m2");
+  const src = b51.sources.find((x) => x.kind === "web");
+  const pomDir = path.join(repo, "org", "egovframe", "web", src.artifactId, src.version);
+  mkdirSync(pomDir, { recursive: true });
+  writeFileSync(path.join(pomDir, `${src.artifactId}-${src.version}.pom`), "<project><!-- 11-10 배포본 --></project>");
+  const rl = await checkDependencies({ projectDir: w51, offline: true, mavenLocalRepository: repo });
+  assert(rl.localRepository?.checked === 1 && rl.localRepository.stale.length === 1 && rl.localRepository.stale[0].artifactId === src.artifactId && rl.localRepository.stale[0].expectedSha256 === src.sha256 && rl.notes.some((x) => x.includes("다시 배포되기 전의 사본") && x.includes("-U 로도 갱신 안 됨")), "로컬 저장소의 5.1.0 parent 가 기준 sha256 과 다름 → 재배포 전 사본(지우고 다시 빌드)");
+  assert((await checkDependencies({ projectDir: w502, offline: true, mavenLocalRepository: repo })).localRepository === undefined && m.staleLocalPoms(b51, path.join(tmp, "nope")) === null, "5.0.2 프로젝트·저장소 없음 → 확인 안 함");
+  assert(m.mavenLocalRepository({ EGOVFRAME_MAVEN_LOCAL_REPO: "/x" }, "/h") === "/x" && m.mavenLocalRepository({ MAVEN_OPTS: "-Xmx1g -Dmaven.repo.local=/r" }, "/h") === "/r" && m.mavenLocalRepository({}, path.join(tmp, "home")) === path.join(tmp, "home", ".m2", "repository"), "mavenLocalRepository: 환경 변수 → MAVEN_OPTS → 기본 경로");
+  rmSync(tmp, { recursive: true, force: true });
+}
 if (process.exitCode) console.error(`dependencies FAIL (${n} assertions)`); else console.log(`dependencies OK (${n} assertions)`);

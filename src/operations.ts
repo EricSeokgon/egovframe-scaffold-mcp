@@ -13,7 +13,7 @@ export type OpsSeverity = "high" | "medium" | "low";
 export type OpsTarget = "properties" | "yaml" | "xml" | "web-xml" | "log4j2" | "logback" | "pom" | "gradle";
 export interface OpsRule {
   id: string; category: string; severity: OpsSeverity; title: string; title_en?: string;
-  check: { kind: "line" | "lacks" | "pom" | "session-timeout" | "upload" | "profile" | "secrets" | "egov-security"; targets?: OpsTarget[]; pattern?: string; unless?: string; requires?: string; artifact?: string; maxMinutes?: number; maxBytes?: number; /** v1.18 egov-security: default-chain | matcher-type | weak-hash */ mode?: "default-chain" | "matcher-type" | "weak-hash" };
+  check: { kind: "line" | "lacks" | "pom" | "session-timeout" | "upload" | "profile" | "secrets" | "egov-security"; targets?: OpsTarget[]; pattern?: string; unless?: string; requires?: string; artifact?: string; maxMinutes?: number; maxBytes?: number; /** v1.18 egov-security: default-chain | matcher-type | weak-hash */ mode?: "default-chain" | "matcher-type" | "weak-hash" | "permit-all-broad" };
   message: string; message_en?: string; fix: string; fix_en?: string; basis: string; basis_en?: string;
 }
 export interface OpsRules { schemaVersion: number; surveyedAt: string; sources: { name: string; name_en?: string }[]; categories: { id: string; label: string; labelEn: string }[]; rules: OpsRule[] }
@@ -118,6 +118,11 @@ export function flattenConfig(files: { type: string; text: string }[]): Map<stri
   });
   return out;
 }
+
+// v1.28: 보안 구성 공통 판정 — 솔트 없는 해시, 전체 경로를 여는 permitAll, regex 정합기에 넣은 PathPattern
+const WEAK_HASH_RE = /^(md5|ldap|noop|plain(text)?|none|sha(-?(1|224|256|384|512))?)$/i;
+const BROAD_PERMIT_RE = /^(\/?\*\*(\/\*+)*|\/\*|\/\*\*\/\*(\.\w+)?|\\A\/?\.\*\\Z|\/?\.\*)$/;
+const PATH_PATTERN_RE = /\/\*\*|\/\*(\/|$|\.)/;
 
 const PROD_NAMES = ["prod", "production", "release", "ops", "real", "live"];
 const DEV_NAMES = ["dev", "local", "test", "development", "stage", "staging", "docker", "h2", "hsql"];
@@ -242,7 +247,47 @@ export async function checkOperations(opts: OperationsOptions): Promise<Operatio
       const get = (k: string) => cfg.get(k.toLowerCase().replace(/[-_]/g, ""));
       const auth = get("Globals.Auth")?.value.trim() ?? null;
       const at = (k: string) => { const e = get(k); if (!e) return null; const f = propsFiles[e.file]; return { rel: f.rel, line: lineOf(text(f), e.index) }; };
-      applicable = !!dep;
+      // v1.28: 실행환경(Classic) 보안 구성 — 5.1.0 web 템플릿의 egov-security-config.properties(EgovSecurityConfiguration 빈이 읽음, sqlRolesAndUrl 이 표지)
+      const classic = propsFiles.find((f) => f.type === "properties" && /^\s*sqlRolesAndUrl\s*[=:]/m.test(text(f))) ?? null;
+      const ckv = new Map<string, { value: string; line: number }>();
+      if (classic) text(classic).split(/\r?\n/).forEach((l, i) => { const m = l.match(/^\s*([\w.-]+)\s*[=:]\s*(.*?)\s*$/); if (m && !/^\s*[#!]/.test(l)) ckv.set(m[1], { value: m[2], line: i + 1 }); });
+      applicable = !!dep || (!!classic && c.mode !== "default-chain");
+      if (classic && c.mode === "weak-hash") {
+        const h = ckv.get("hash");
+        if (h && WEAK_HASH_RE.test(h.value)) push(rule, classic.rel, h.line, `hash = ${h.value}`, "hash = bcrypt");
+      }
+      if (classic && c.mode === "permit-all-broad") {
+        const pl = ckv.get("permitAllList");
+        const broad = (pl?.value ?? "").split(",").map((x) => x.trim()).filter((x) => BROAD_PERMIT_RE.test(x));
+        if (pl && broad.length) push(rule, classic.rel, pl.line, `permitAllList: ${broad.join(", ")}`, L("permitAllList 에서 전체 경로 패턴을 빼고 공개할 경로만", "remove the catch-all pattern from permitAllList and list only public paths"));
+      }
+      if (classic && c.mode === "matcher-type") {
+        const type = (ckv.get("requestMatcherType")?.value ?? "regex").trim();
+        const table = ckv.get("sqlRolesAndUrl")?.value.match(/\bFROM\s+[`"]?(\w+)/i)?.[1];
+        let seen = false;
+        if (table && /^(ci)?regex$/i.test(type)) {
+          const re = new RegExp(`INSERT\\s+INTO\\s+[\`"]?${table}[\`"]?\\s*(?:\\([^)]*\\))?\\s*VALUES`, "gi");
+          for (const p of walked.filter((x) => /\.sql$/i.test(x) && !/[\\/]src[\\/]test[\\/]/.test(x))) {
+            const t = read(p);
+            let m: RegExpExecArray | null;
+            let hit = false;
+            re.lastIndex = 0;
+            while ((m = re.exec(t))) {
+              seen = true;
+              const stmt = t.slice(m.index, m.index + 2000).split(/;|\n\s*(?:INSERT|CREATE|DROP|SET|COMMIT|ALTER)\b/i)[0];
+              const pat = [...stmt.matchAll(/'(\/[^']*)'/g)].map((x) => x[1]).find((x) => PATH_PATTERN_RE.test(x) && !/\\A|\.\*/.test(x));
+              if (pat) { push(rule, rel(projectDir, p), lineOf(t, m.index), `${table}: ${pat} (requestMatcherType=${type})`, "requestMatcherType = url"); hit = true; break; }
+            }
+            if (hit) break;
+          }
+        } else if (table) seen = true;
+        if (!dep) applicable = seen;
+      }
+      if (dep && c.mode === "permit-all-broad") {
+        const pl = get("org.egovframe.security.permit-all-list");
+        const broad = (pl?.value ?? "").split(",").map((x) => x.trim()).filter((x) => BROAD_PERMIT_RE.test(x));
+        if (pl && broad.length) { const loc = at("org.egovframe.security.permit-all-list")!; push(rule, loc.rel, loc.line, `permit-all-list: ${broad.join(", ")}`, L("permit-all-list 에서 전체 경로 패턴을 빼고 공개할 경로만", "remove the catch-all pattern from permit-all-list and list only public paths")); }
+      }
       if (dep && c.mode === "default-chain") {
         const java = walked.filter((p) => p.endsWith(".java") && !/[\\/]src[\\/]test[\\/]/.test(p)).map((p) => read(p));
         const excluded = /SecurityAutoConfiguration/.test(get("spring.autoconfigure.exclude")?.value ?? "") || java.some((t) => /exclude\w*\s*=\s*\{?[^)]*SecurityAutoConfiguration/.test(t));
@@ -271,7 +316,7 @@ export async function checkOperations(opts: OperationsOptions): Promise<Operatio
         applicable = seen;
       } else if (dep && c.mode === "weak-hash") {
         const h = get("org.egovframe.security.hash");
-        if (h && /^(md5|ldap|noop|plain(text)?|none|sha(-?(1|224|256|384|512))?)$/i.test(h.value.trim())) { const loc = at("org.egovframe.security.hash")!; push(rule, loc.rel, loc.line, `hash: ${h.value.trim()}`, "org.egovframe.security.hash=bcrypt"); }
+        if (h && WEAK_HASH_RE.test(h.value.trim())) { const loc = at("org.egovframe.security.hash")!; push(rule, loc.rel, loc.line, `hash: ${h.value.trim()}`, "org.egovframe.security.hash=bcrypt"); }
       }
     } else if (c.kind === "secrets") {
       applicable = propsFiles.length > 0 || scanFiles.some((f) => f.type === "xml");

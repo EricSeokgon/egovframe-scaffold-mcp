@@ -427,8 +427,8 @@
       "message_en": "egovframe-boot-starter-security pulls in spring-boot-starter-security. Unless Globals.Auth=security, the eGov security configuration stays off and Spring Boot's default security (every URL requires authentication, a generated password) turns on — the application starts but every request gets 401.",
       "fix": "eGov 보안을 쓰면 Globals.Auth=security 와 보호자원 테이블, 쓰지 않으면 spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration 또는 스타터 제거.",
       "fix_en": "To use eGov security set Globals.Auth=security and provide the secured-resource tables; otherwise add spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration or drop the starter.",
-      "basis": "스타터 README 「활성화 조건」(5.1.x 브랜치)과 jar 의 @ConditionalOnProperty(prefix=Globals, name=Auth, havingValue=security) — 5.0.0·5.1.0 동일",
-      "basis_en": "Starter README 'activation conditions' (5.1.x branch) and the jar's @ConditionalOnProperty(prefix=Globals, name=Auth, havingValue=security) — same in 5.0.0 and 5.1.0"
+      "basis": "스타터 README 「활성화 조건」(5.1.x 브랜치)과 jar 의 @ConditionalOnProperty(prefix=Globals, name=Auth, havingValue=security) — 5.0.0·5.1.0 동일 · v1.28 실측: 5.1.0(Beta 2) boot-web 에 스타터만 넣으면 업무 경로 HTTP 401 — actuator 가 있으면 /actuator/health 는 기본 보안이 열어 두어 200 이므로 기동 확인은 업무 경로로",
+      "basis_en": "Starter README 'activation conditions' (5.1.x branch) and the jar's @ConditionalOnProperty(prefix=Globals, name=Auth, havingValue=security) — same in 5.0.0 and 5.1.0 · v1.28 measured: adding only the starter to the 5.1.0 (Beta 2) boot-web gives HTTP 401 on business paths — with actuator, Spring Boot's default security leaves /actuator/health open (200), so check startup on a business path"
     },
     {
       "id": "egov-security-matcher-type",
@@ -440,12 +440,12 @@
         "kind": "egov-security",
         "mode": "matcher-type"
       },
-      "message": "request-matcher-type 기본값은 regex 입니다. SECURED_RESOURCES 에 /admin/** 같은 PathPattern 이 있으면 정규식 해석에 실패해 기동이 실패합니다.",
-      "message_en": "request-matcher-type defaults to regex. If SECURED_RESOURCES holds PathPattern values such as /admin/**, regex parsing fails and startup fails.",
-      "fix": "org.egovframe.security.request-matcher-type=url(PathPattern) 로 두거나 보호자원을 정규식(\\A/admin/.*\\Z)으로.",
-      "fix_en": "Set org.egovframe.security.request-matcher-type=url (PathPattern) or write the secured resources as regular expressions (\\A/admin/.*\\Z).",
-      "basis": "스타터 README 「주요 설정 속성」의 경고(request-matcher-type 기본 regex, PathPattern 이면 기동 실패)",
-      "basis_en": "Warning in the starter README 'main properties' (request-matcher-type defaults to regex; PathPattern values fail startup)"
+      "message": "request-matcher-type 기본값은 regex 입니다. SECURED_RESOURCES 에 /admin/** 같은 PathPattern 이 있으면 정규식 해석에 실패해 기동이 실패합니다. v1.28: 실행환경(Classic) 보안 구성(egov-security-config.properties 의 requestMatcherType·sqlRolesAndUrl)도 봅니다 — sqlRolesAndUrl 이 읽는 테이블의 적재 스크립트에 /admin/** 같은 PathPattern 이 있으면 regex 에서 기동·요청이 실패합니다.",
+      "message_en": "request-matcher-type defaults to regex. If SECURED_RESOURCES holds PathPattern values such as /admin/**, regex parsing fails and startup fails. v1.28: the runtime (Classic) security configuration (requestMatcherType and sqlRolesAndUrl in egov-security-config.properties) is checked too — PathPattern values such as /admin/** in the load script of the table sqlRolesAndUrl reads fail under regex.",
+      "fix": "Boot: org.egovframe.security.request-matcher-type=url(PathPattern) 로 두거나 보호자원을 정규식(\\A/admin/.*\\Z)으로. Classic: requestMatcherType = url 또는 보호자원 패턴을 정규식으로.",
+      "fix_en": "Boot: set org.egovframe.security.request-matcher-type=url (PathPattern) or write the secured resources as regular expressions (\\A/admin/.*\\Z). Classic: requestMatcherType = url, or regular-expression resource patterns.",
+      "basis": "스타터 README 「주요 설정 속성」의 경고(request-matcher-type 기본 regex, PathPattern 이면 기동 실패) · v1.28 실측: 5.1.0(Beta 2) boot-web 에서 regex + '/**' → 기동 실패(PatternSyntaxException), url → HTTP 200",
+      "basis_en": "Warning in the starter README 'main properties' (request-matcher-type defaults to regex; PathPattern values fail startup) · v1.28 measured on 5.1.0 (Beta 2) boot-web: regex + '/**' → startup failure (PatternSyntaxException), url → HTTP 200"
     },
     {
       "id": "egov-security-weak-hash",
@@ -457,12 +457,29 @@
         "kind": "egov-security",
         "mode": "weak-hash"
       },
-      "message": "솔트 없는 MD5·SHA 계열 해시는 사전 대입·레인보 테이블에 약합니다(KISA 암호 이용 안내서는 솔트·반복을 요구).",
-      "message_en": "Unsalted MD5/SHA hashes are weak against dictionary and rainbow-table attacks (KISA cryptography guidance requires salt and iterations).",
+      "message": "솔트 없는 MD5·SHA 계열 해시는 사전 대입·레인보 테이블에 약합니다(KISA 암호 이용 안내서는 솔트·반복을 요구). v1.28: 실행환경(Classic) 보안 구성의 hash 키(egov-security-config.properties)도 봅니다.",
+      "message_en": "Unsalted MD5/SHA hashes are weak against dictionary and rainbow-table attacks (KISA cryptography guidance requires salt and iterations). v1.28: the hash key of the runtime (Classic) security configuration (egov-security-config.properties) is checked too.",
       "fix": "org.egovframe.security.hash=bcrypt(기본). 기존 해시와 호환이 필요하면 egov-sha256(아이디 솔트) 뒤 단계적으로 bcrypt 재해시.",
       "fix_en": "org.egovframe.security.hash=bcrypt (the default). If you need compatibility with existing hashes use egov-sha256 (ID salt) and rehash to bcrypt over time.",
       "basis": "스타터 README 「패스워드 인코딩」(bcrypt 기본, sha·md5·ldap 선택지)",
       "basis_en": "Starter README 'password encoding' (bcrypt default; sha, md5, ldap options)"
+    },
+    {
+      "id": "egov-security-permit-all-broad",
+      "category": "security",
+      "severity": "high",
+      "title": "보안 구성의 permitAll 목록이 전체 경로를 엶",
+      "title_en": "The security permitAll list opens every path",
+      "check": {
+        "kind": "egov-security",
+        "mode": "permit-all-broad"
+      },
+      "message": "permitAllList(Classic egov-security-config.properties) 또는 org.egovframe.security.permit-all-list(Boot 스타터)에 /** · /* · \\A/.*\\Z 같은 전체 경로 패턴이 있으면 보호자원 매핑보다 먼저 모든 요청이 인증 없이 통과합니다 — 로그인·권한 설정이 있어도 효과가 없습니다.",
+      "message_en": "If permitAllList (Classic egov-security-config.properties) or org.egovframe.security.permit-all-list (Boot starter) holds a catch-all pattern such as /** , /* or \\A/.*\\Z, every request passes without authentication before the secured-resource mapping is consulted — login and role settings have no effect.",
+      "fix": "전체 경로 패턴을 빼고 정적 자원·로그인 화면처럼 공개할 경로만 나열(공식 템플릿 기본값: /css/**, /js/**, /images/**, 로그인 URL).",
+      "fix_en": "Remove the catch-all pattern and list only the paths that must be public, such as static resources and the login page (official template default: /css/**, /js/**, /images/**, the login URL).",
+      "basis": "5.1.0 공식 portal-site·enterprise-business·simple-homepage·mobile-common-components 의 egov-security-config.properties(공개 경로만 나열)와 Boot 스타터 EgovSecurityConfiguration 의 permitAll 우선 적용(v5.1.0-Beta-2 소스)",
+      "basis_en": "egov-security-config.properties of the official 5.1.0 portal-site, enterprise-business, simple-homepage and mobile-common-components (public paths only) and the permitAll-first handling of the Boot starter EgovSecurityConfiguration (v5.1.0-Beta-2 sources)"
     }
   ]
 }

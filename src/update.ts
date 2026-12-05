@@ -16,6 +16,7 @@ import { loadCatalog } from "./catalog.js";
 import { detectWorkspace, isMultiModule, moduleOf } from "./workspace.js";
 import { L, tr } from "./lang.js";
 import { planJunit6Items, planRequestMatcherItems } from "./request-matcher.js";
+import { loadDependencyBaseline, managedAlternative, managedVersionIn, parentImportsBomFor } from "./dependencies.js";
 import {
   applyTextEdits, lineAt, linkBuildError, loadMigrationRules, parsePomDeps, parsePomProperties, versionBelow, walkProjectFiles,
   type ApplyFilePlan, type MigrateResult, type MigrationItem, type SourceEra, type TextEdit, type VerifyLink, type VerifyWorkItem,
@@ -26,7 +27,7 @@ import {
 export type UpdateEvidence = { fromTag: string; toTag: string } | { kind: "maven-sources"; from: string; to: string; branch?: string; commit?: string };
 export interface UpdateChange { id: string; since: string; kind: "api" | "behavior"; classes: string[]; /** v1.18: 이 artifact 를 의존성으로 선언했으면 클래스 참조 없이도 보고(Boot 스타터처럼 코드가 직접 부르지 않는 모듈) */ artifacts?: string[]; summary: string; reason: string; action: "manual"; evidence: UpdateEvidence }
 /** v1.3: GitHub 태그·공식 공지 없이 저장소에만 배포된 버전 */
-export interface ProvisionalVersion { version: string; kind: "maven-sources"; reason: string; reason_en?: string; branch?: string; commit?: string }
+export interface ProvisionalVersion { version: string; kind: "maven-sources"; reason: string; reason_en?: string; branch?: string; /** v1.28: 근거로 삼은 프리릴리스 태그(예: v5.1.0-Beta-2) */ tag?: string; prerelease?: boolean; commit?: string }
 export interface UpdateParent { kind: "web" | "boot"; groupId: string; artifactId: string; versions: Record<string, { bootParent?: string; properties: Record<string, string> }> }
 export interface UpdateRules {
   schemaVersion: number;
@@ -57,7 +58,7 @@ export const recommendedVersion = (rules: UpdateRules = loadUpdateRules()): stri
 export const provisionalOf = (version: string, rules: UpdateRules = loadUpdateRules()): ProvisionalVersion | null => rules.provisional?.find((p) => p.version === version) ?? null;
 
 // ── 결과 타입 ─────────────────────────────────────────
-export type UpdateKind = "parent-version" | "rte-version" | "parent-property" | "rte-change" | "component-update" | "duplicate-dependency" | "deprecated-api" | "library-change";
+export type UpdateKind = "parent-version" | "rte-version" | "parent-property" | "rte-change" | "component-update" | "duplicate-dependency" | "deprecated-api" | "library-change" | "unmanaged-dependency";
 export interface UpdateInfo {
   /** 프로젝트의 실효 RTE 버전 — (버전 속성 또는 parent 관리 버전)과 RTE 의존성 리터럴 버전 중 가장 낮은 것 */
   from: string | null;
@@ -142,10 +143,40 @@ export function planPomUpdate(rel: string, text: string, target: string, rules: 
     items.push({ file: rel, line: d.line, kind: "rte-version", from: `${d.groupId}:${d.artifactId}:${d.version}`, to: `${d.groupId}:${d.artifactId}:${target}`, action: "auto", reason: L(`RTE ${target} 기준`, `RTE ${target} baseline`), edits: [{ start: d.vSpan.start, end: d.vSpan.end, replacement: target }] });
   }
   items.push(...duplicateDependencyItems(rel, text));
+  if (parent && parentVersion) items.push(...unmanagedDependencyItems(rel, text, parent.kind, parentVersion, target));
   // 실효 버전 = (버전 속성 또는 parent 가 관리하는 버전)과 리터럴 버전 중 가장 낮은 것
   const managed = propVersion ?? (parentVersion && /^5\./.test(parentVersion) ? parentVersion : null);
   const effective = [...(managed ? [managed] : []), ...literal].sort((a, b) => (versionBelow(a, b) ? -1 : versionBelow(b, a) ? 1 : 0))[0] ?? null;
   return { parent, effective, items };
+}
+
+/**
+ * v1.28: 지금 parent 는 관리하지만 목표 parent 는 관리하지 않는 좌표를 버전 없이 선언한 경우 — 갱신하면 Maven 이
+ * "dependencies.dependency.version is missing" 으로 프로젝트를 읽지 않는다(예: web 5.0.2 → 5.1.0 의 commons-fileupload2-jakarta-servlet6 —
+ * 5.1.0 parent 는 Servlet 5 계열인 …-servlet5 를 관리). 같은 pom 에서 버전을 정했거나(dependencyManagement 포함) import BOM 이 관리할 수 있는 좌표는 뺀다.
+ */
+export function unmanagedDependencyItems(rel: string, text: string, kind: "web" | "boot", fromVersion: string, target: string): MigrationItem[] {
+  const from = loadDependencyBaseline(fromVersion), to = loadDependencyBaseline(target);
+  if (from === to) return [];
+  const deps = parsePomDeps(text);
+  const versioned = new Set(deps.filter((d) => d.version).map((d) => `${d.groupId}:${d.artifactId}`));
+  const imported = deps.filter((d) => d.scope === "import").map((d) => d.groupId);
+  const out: MigrationItem[] = [];
+  for (const d of deps) {
+    const key = `${d.groupId}:${d.artifactId}`;
+    if (d.version || versioned.has(key) || imported.some((b) => d.groupId === b || d.groupId.startsWith(`${b}.`) || b.startsWith(`${d.groupId}.`))) continue;
+    const was = managedVersionIn(from, kind, d.groupId, d.artifactId);
+    if (!was || managedVersionIn(to, kind, d.groupId, d.artifactId) || parentImportsBomFor(to, kind, d.groupId)) continue;
+    const alt = managedAlternative(to, kind, d.groupId, d.artifactId);
+    out.push({
+      file: rel, line: d.line, kind: "unmanaged-dependency", from: `${key} (${L(`${fromVersion} parent 관리 ${was}`, `managed ${was} by the ${fromVersion} parent`)})`,
+      to: alt ? `${d.groupId}:${alt.artifactId} (${alt.version})` : `${key}:${was}`, action: "manual",
+      reason: alt
+        ? L(`${target} parent 는 이 좌표를 관리하지 않습니다 — 버전 없이 두면 빌드가 실패합니다. 이 parent 가 관리하는 ${alt.artifactId}(${alt.version})로 바꾸거나 버전을 명시하세요(대안이 API 계열이 다를 수 있어 자동으로 바꾸지 않음)`, `The ${target} parent does not manage this coordinate — left without a version the build fails. Switch to ${alt.artifactId} (${alt.version}), which this parent manages, or declare a version (not changed automatically: the alternative may target a different API line)`)
+        : L(`${target} parent 는 이 좌표를 관리하지 않습니다 — 버전 없이 두면 빌드가 실패합니다. 지금 parent 의 관리 버전(${was})을 명시하거나 목표 버전과 맞는 버전을 정하세요`, `The ${target} parent does not manage this coordinate — left without a version the build fails. Declare the version the current parent manages (${was}) or one that fits the target`),
+    });
+  }
+  return out;
 }
 
 /**
@@ -476,7 +507,7 @@ export async function verifyUpdate(opts: UpdateVerifyOptions): Promise<UpdateVer
 
 // ── 렌더링 ────────────────────────────────────────────
 const KIND_LABEL: Record<string, () => string> = {
-  "parent-version": () => L("parent 버전", "parent version"), "rte-version": () => L("RTE 버전", "RTE version"), "parent-property": () => L("parent 관리 속성", "parent-managed property"), "rte-change": () => L("바뀐 RTE API·동작", "changed RTE API/behavior"), "component-update": () => L("공통컴포넌트 최신 유지", "common components update"), "duplicate-dependency": () => L("중복 의존성 선언", "duplicate dependency declaration"), "deprecated-api": () => L("폐기 예정 API", "deprecated API"), "library-change": () => L("parent 가 올린 라이브러리 변경", "library change brought by the parent"),
+  "parent-version": () => L("parent 버전", "parent version"), "rte-version": () => L("RTE 버전", "RTE version"), "parent-property": () => L("parent 관리 속성", "parent-managed property"), "rte-change": () => L("바뀐 RTE API·동작", "changed RTE API/behavior"), "component-update": () => L("공통컴포넌트 최신 유지", "common components update"), "unmanaged-dependency": () => L("관리에서 빠진 의존성", "dependency no longer managed"), "duplicate-dependency": () => L("중복 의존성 선언", "duplicate dependency declaration"), "deprecated-api": () => L("폐기 예정 API", "deprecated API"), "library-change": () => L("parent 가 올린 라이브러리 변경", "library change brought by the parent"),
 };
 export const updateKindLabel = (k: string): string => KIND_LABEL[k]?.() ?? k;
 

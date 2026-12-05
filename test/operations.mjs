@@ -20,7 +20,7 @@ const find = (r, id) => r.findings.filter((f) => f.rule === id);
 {
   const rules = m.loadOperationsRules();
   const ids = rules.rules.map((r) => r.id);
-  assert(rules.rules.length === 20 && new Set(ids).size === ids.length && rules.sources.length >= 3 && rules.categories.length === 7, `규칙 20종, id 중복 없음, 출처·분류`);
+  assert(rules.rules.length === 21 && new Set(ids).size === ids.length && rules.sources.length >= 3 && rules.categories.length === 7, `규칙 21종, id 중복 없음, 출처·분류`);
   assert(rules.rules.every((r) => r.title && r.title_en && r.message && r.message_en && r.fix && r.fix_en && r.basis && r.basis_en && ["high", "medium", "low"].includes(r.severity) && rules.categories.some((c) => c.id === r.category) && ["line", "lacks", "pom", "session-timeout", "upload", "profile", "secrets", "egov-security"].includes(r.check.kind)), "규칙마다 제목·설명·조치·근거(ko/en)·심각도·분류·check 종류");
   assert(m.classifyOpsFile("src/main/resources/egovframework/egovProps/globals.properties") === "properties" && m.classifyOpsFile("src/main/webapp/WEB-INF/web.xml") === "web-xml" && m.classifyOpsFile("src/main/resources/log4j2.xml") === "log4j2" && m.classifyOpsFile("src/main/resources/logback-spring.xml") === "logback" && m.classifyOpsFile("pom.xml") === "pom" && m.classifyOpsFile("src/main/resources/application-prod.yml") === "yaml" && m.classifyOpsFile("src/main/resources/egovframework/spring/com/context-datasource.xml") === "xml", "파일 분류");
   assert(m.classifyOpsFile("src/main/resources/egovframework/message/com/message-common.properties") === null && m.classifyOpsFile("src/main/resources/egovframework/mapper/com/cop/bbs/EgovArticle_SQL_mysql.xml") === null && m.classifyOpsFile("src/test/resources/application.properties") === null && m.classifyOpsFile("src/main/resources/egovframework/validator/validator-rules.xml") === null, "메시지 번들·매퍼·테스트·validator 제외");
@@ -48,7 +48,7 @@ const find = (r, id) => r.findings.filter((f) => f.rule === id);
   assert(find(r, "upload-limits").length === 2 && find(r, "upload-limits").some((f) => /maxRequestSize = 104857600/.test(f.code) && f.suggestion.includes("52428800")) && find(r, "upload-limits").some((f) => /Extensions/.test(f.code)), "업로드: 100MB 상한 + 확장자 없음");
   assert(find(r, "egov-dev-flags").length === 2 && find(r, "hardcoded-secret-config")[0].code.includes("ps***") && !JSON.stringify(r).includes("pst01"), "개발 플래그 2(주석 제외), 비밀값은 가림");
   assert(find(r, "pool-timeouts-missing").length === 1 && find(r, "pool-timeouts-missing")[0].file.endsWith("context-datasource.xml"), "풀 타임아웃: XML 에서 1건(properties 중복 없음)");
-  assert(r.grade.grade === "C" && r.summary.fail === 13 && r.summary.pass === 3 && r.summary.na === 4 && r.summary.high === 4, `등급 C(높음 규칙 3·항목 4) · 미달 13 (${r.grade.grade}, ${JSON.stringify(r.summary)})`);
+  assert(r.grade.grade === "C" && r.summary.fail === 13 && r.summary.pass === 3 && r.summary.na === 5 && r.summary.high === 4, `등급 C(높음 규칙 3·항목 4) · 미달 13 (${r.grade.grade}, ${JSON.stringify(r.summary)})`);
   const md = m.renderOperationsMarkdown(r, 10);
   assert(md.includes("등급 **C**") && md.includes("| SQL 로깅 프록시 드라이버가 운영 설정에 남음 `sql-logging-driver` | high | ⚠️ fail | 2 |") && md.includes("## 미달 항목") && md.includes("→ 제안 `<session-timeout>30</session-timeout>`") && md.includes("건 더(format=json)") && md.includes(".egovframe-ops-ignore.json"), "Markdown: 점검표·미달·제안·topN·예외 안내");
   // 예외 파일
@@ -72,7 +72,7 @@ const find = (r, id) => r.findings.filter((f) => f.rule === id);
     "src/main/webapp/WEB-INF/web.xml": '<web-app>\n  <session-config>\n    <session-timeout>30</session-timeout>\n    <cookie-config><http-only>true</http-only><secure>true</secure></cookie-config>\n  </session-config>\n  <error-page><error-code>404</error-code><location>/error.jsp</location></error-page>\n</web-app>\n',
   });
   const r = await m.checkOperations({ projectDir: d });
-  assert(r.summary.fail === 0 && r.summary.total === 0 && r.grade.grade === "A" && r.summary.na === 4, `통과 프로젝트: 미달 0 · A (${JSON.stringify(r.rules.filter((x) => x.status === "fail").map((x) => x.rule))})`);
+  assert(r.summary.fail === 0 && r.summary.total === 0 && r.grade.grade === "A" && r.summary.na === 5, `통과 프로젝트: 미달 0 · A (${JSON.stringify(r.rules.filter((x) => x.status === "fail").map((x) => x.rule))})`);
   rmSync(d, { recursive: true, force: true });
 }
 
@@ -109,7 +109,7 @@ const find = (r, id) => r.findings.filter((f) => f.rule === id);
   const SEC = (r) => r.rules.filter((x) => x.rule.startsWith("egov-security")).map((x) => `${x.rule.replace("egov-security-", "")}:${x.status}`).join(" ");
   // 스타터 없음 → 셋 다 n/a
   const r0 = await m.checkOperations({ projectDir: project({ "pom.xml": BOOT_POM(), [APP]: "server.port=8080\n" }) });
-  assert(SEC(r0) === "default-chain:n/a matcher-type:n/a weak-hash:n/a", `스타터 없으면 해당 없음 (${SEC(r0)})`);
+  assert(SEC(r0) === "default-chain:n/a matcher-type:n/a weak-hash:n/a permit-all-broad:n/a", `스타터 없으면 해당 없음 (${SEC(r0)})`);
   // 스타터 + Globals.Auth 없음 → Boot 기본 보안(모든 URL 401)
   const r1 = await m.checkOperations({ projectDir: project({ "pom.xml": BOOT_POM(STARTER), [APP]: "server.port=8080\n" }) });
   assert(status(r1, "egov-security-default-chain") === "fail" && find(r1, "egov-security-default-chain")[0].file === "pom.xml" && find(r1, "egov-security-default-chain")[0].suggestion.includes("SecurityAutoConfiguration") && find(r1, "egov-security-default-chain")[0].severity === "high", `스타터 + Globals.Auth 없음 → 높음 (${SEC(r1)})`);
@@ -127,6 +127,30 @@ const find = (r, id) => r.findings.filter((f) => f.rule === id);
   const r7 = await m.checkOperations({ projectDir: project({ "pom.xml": BOOT_POM(STARTER), [APP]: "Globals.Auth=security\n" }) });
   assert(status(r5, "egov-security-matcher-type") === "fail" && find(r5, "egov-security-matcher-type")[0].code === "/mypage/**" && find(r5, "egov-security-matcher-type")[0].line === 3, `PathPattern + regex → 높음(정규식 행은 건너뜀) (${JSON.stringify(find(r5, "egov-security-matcher-type").map((f) => [f.line, f.code]))})`);
   assert(status(r6, "egov-security-matcher-type") === "pass" && status(r7, "egov-security-matcher-type") === "n/a", `url 이면 통과, 보호자원 SQL 없으면 해당 없음 (${SEC(r6)} / ${SEC(r7)})`);
+  // v1.28: Boot 스타터 permit-all-list 가 전체 경로를 엶
+  const r8 = await m.checkOperations({ projectDir: project({ "pom.xml": BOOT_POM(STARTER), [APP]: "Globals.Auth=security\norg.egovframe.security.permit-all-list=/css/**, /**\n" }) });
+  assert(status(r8, "egov-security-permit-all-broad") === "fail" && find(r8, "egov-security-permit-all-broad")[0].code === "permit-all-list: /**" && status(r7, "egov-security-permit-all-broad") === "pass", `Boot permit-all-list '/**' → 높음, 키 없으면 통과 (${SEC(r8)})`);
+}
+
+// ── v1.28: 실행환경(Classic) 보안 구성 egov-security-config.properties(5.1.0 web 템플릿) ──
+{
+  const SEC = (r) => r.rules.filter((x) => x.rule.startsWith("egov-security")).map((x) => `${x.rule.replace("egov-security-", "")}:${x.status}`).join(" ");
+  const CFG = "src/main/resources/egovframework/egovProps/conf/egov-security-config.properties";
+  const WEB_POM = "<project><parent><groupId>org.egovframe.web</groupId><artifactId>egovframe-web-config-parent</artifactId><version>5.1.0</version></parent><artifactId>w</artifactId><packaging>war</packaging></project>";
+  const conf = (o = {}) => Object.entries({ requestMatcherType: "regex", hash: "bcrypt", csrf: "true", permitAllList: "/css/**, /js/**, /uat/uia/egovLoginUsr.do", sqlRolesAndUrl: "SELECT a.ROLE_PTTRN url, b.AUTHOR_CODE authority FROM LETTNROLEINFO a, LETTNAUTHORROLERELATE b WHERE a.ROLE_CODE = b.ROLE_CODE AND a.ROLE_TY = 'url'", ...o }).map(([k, v]) => `${k} = ${v}`).join("\n") + "\n";
+  const DATA = "src/script/mysql/data.sql";
+  const ROWS = (p) => `INSERT INTO LETTNROLEINFO(ROLE_CODE,ROLE_PTTRN,ROLE_TY) VALUES ('cop-bbs','/cop/bbs/.*.do.*','url');\nINSERT INTO LETTNROLEINFO(ROLE_CODE,ROLE_PTTRN,ROLE_TY) VALUES ('adm','${p}','url');\n`;
+  const c0 = await m.checkOperations({ projectDir: project({ "pom.xml": WEB_POM, [CFG]: conf(), [DATA]: ROWS("/adm/[^/]*[.]do") }) });
+  assert(SEC(c0) === "default-chain:n/a matcher-type:pass weak-hash:pass permit-all-broad:pass", `5.1.0 공식 템플릿 형태(regex 패턴·bcrypt·공개 경로만) → 통과, default-chain 은 Boot 전용 (${SEC(c0)})`);
+  const c1 = await m.checkOperations({ projectDir: project({ "pom.xml": WEB_POM, [CFG]: conf({ hash: "sha-256", permitAllList: "/css/**, /**" }), [DATA]: ROWS("/adm/**") }) });
+  const f = (r, id) => r.findings.filter((x) => x.rule === id);
+  assert(f(c1, "egov-security-weak-hash")[0]?.file === CFG && f(c1, "egov-security-weak-hash")[0].line === 2 && f(c1, "egov-security-permit-all-broad")[0]?.code === "permitAllList: /**" && f(c1, "egov-security-matcher-type")[0]?.file === DATA && f(c1, "egov-security-matcher-type")[0].line === 2 && /LETTNROLEINFO: \/adm\/\*\*/.test(f(c1, "egov-security-matcher-type")[0].code), `Classic: hash sha-256(2행)·permitAllList '/**'·regex 인데 LETTNROLEINFO 에 PathPattern(2행) → 셋 다 미달 (${SEC(c1)})`);
+  const c2 = await m.checkOperations({ projectDir: project({ "pom.xml": WEB_POM, [CFG]: conf({ requestMatcherType: "url" }), [DATA]: ROWS("/adm/**") }) });
+  assert(f(c2, "egov-security-matcher-type").length === 0 && SEC(c2).includes("matcher-type:pass"), `Classic: requestMatcherType=url 이면 PathPattern 이 맞음 (${SEC(c2)})`);
+  for (const [x, broad] of [["/**", true], ["/*", true], ["**", true], ["/**/*", true], ["/**/*.do", true], ["\\A/.*\\Z", true], [".*", true], ["/", false], ["/css/**", false], ["/*.jsp", false], ["/cmm/main/**", false]]) {
+    const r = await m.checkOperations({ projectDir: project({ "pom.xml": WEB_POM, [CFG]: conf({ permitAllList: `/css/**, ${x}` }) }), rules: ["egov-security-permit-all-broad"] });
+    assert((r.rules[0].status === "fail") === broad, `permitAllList '${x}' → ${broad ? "전체 경로" : "아님"}`);
+  }
   assert(m.flattenConfig([{ type: "yaml", text: "a:\n  b: 1\n  c:\n    d: 'x'\ne: 2\n" }]).get("a.c.d").value === "x" && m.flattenConfig([{ type: "properties", text: "Globals.Auth = session\n" }]).get("globals.auth").value === "session", "flattenConfig: yml 중첩·properties, 키는 소문자·-_ 무시");
 }
 
@@ -144,9 +168,9 @@ const find = (r, id) => r.findings.filter((f) => f.rule === id);
   await server.connect(st); await client.connect(ct);
   const tools = (await client.listTools()).tools;
   const t = tools.find((x) => x.name === "check_egovframe_operations");
-  assert(t && t.annotations.readOnlyHint === true && t.inputSchema.properties.rules.items.enum.length === 20 && t.outputSchema && tools.length >= 42, "MCP: 등록됨, 읽기 전용, 규칙 enum 20, outputSchema");
+  assert(t && t.annotations.readOnlyHint === true && t.inputSchema.properties.rules.items.enum.length === 21 && t.outputSchema && tools.length >= 42, "MCP: 등록됨, 읽기 전용, 규칙 enum 21, outputSchema");
   const res = await client.callTool({ name: "check_egovframe_operations", arguments: { projectDir: d, format: "json" } });
-  assert(!res.isError && res.structuredContent.grade.grade === "C" && res.structuredContent.rules.length === 20, "MCP 호출: 구조화 출력");
+  assert(!res.isError && res.structuredContent.grade.grade === "C" && res.structuredContent.rules.length === 21, "MCP 호출: 구조화 출력");
   await client.close(); await server.close();
   // CLI
   const io = () => { const out = [], err = []; return { cwd: d, env: {}, stdout: (s) => out.push(s), stderr: (s) => err.push(s), out, err }; };

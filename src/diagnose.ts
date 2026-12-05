@@ -45,6 +45,11 @@ export function diagnoseProject(opts: { projectDir: string }): DiagnoseResult {
     /egovframe[^\n]*?rte[^\n]*?([0-9]+\.[0-9]+\.[0-9]+)/i,
   ];
   for (const re of vpats) { const m = buildText.match(re); if (m) { egovVersion = m[1]; break; } }
+  // v1.28: RTE 버전 속성·의존성 버전 없이 공식 parent 만 있는 프로젝트(5.1.0 boot-web·modulith 등) — parent 버전이 RTE 버전이다(parent 가 RTE 를 관리)
+  if (!egovVersion) {
+    const pm = buildText.match(/<parent>\s*<groupId>\s*org\.egovframe\.(?:boot|web)\s*<\/groupId>\s*<artifactId>\s*(?:egovframe-boot-starter-parent|egovframe-web-config-parent)\s*<\/artifactId>\s*<version>\s*([0-9]+\.[0-9]+\.[0-9]+)\s*<\/version>/);
+    if (pm) egovVersion = pm[1];
+  }
 
   // Globals.DbType 탐지
   let database: string | null = null;

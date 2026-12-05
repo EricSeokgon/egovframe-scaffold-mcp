@@ -45,7 +45,7 @@ export interface ParentDrift {
 }
 export interface BomDrift { groupId: string; artifactId: string; version: string; sha256Changed: boolean | null; error?: string }
 /** v1.3: GitHub 태그 없이 저장소 배포 기준으로 넣은 버전의 상태 */
-export interface ProvisionalDrift { version: string; tag: string; tagged: boolean; rteBom: { version: string; sha256Changed: boolean | null; error?: string } | null }
+export interface ProvisionalDrift { version: string; tag: string; tagged: boolean; rteBom: { version: string; sha256Changed: boolean | null; error?: string } | null; /** v1.28: 규칙 근거로 삼은 프리릴리스 태그와, 그보다 새 같은 버전의 프리릴리스 태그(RC 등) */ evidenceTag?: string; newerPrerelease?: string[] }
 export interface CatalogDriftResult {
   migrationRules: { surveyedAt: string; runtime: TagDrift; components: TagDrift | null };
   dependencyBaseline: { surveyedAt: string; rte?: string; parents: ParentDrift[]; bootBom: BomDrift | null };
@@ -291,13 +291,22 @@ export async function checkCatalogDrift(deps: CatalogDriftDeps = {}): Promise<Ca
       rteBom = { version: p.version, sha256Changed: null };
       try { rteBom.sha256Changed = sha256(await fetchText(baseline.rte.bom.url, DRIFT_TIMEOUT_MS)) !== baseline.rte.bom.sha256; } catch (error) { rteBom.error = (error as Error).message; }
     }
-    provisional.push({ version: p.version, tag, tagged, rteBom });
+    // v1.28: 근거 프리릴리스 태그(예: v5.1.0-Beta-2)보다 새 같은 버전 태그(RC·Beta-3 등) — Final 이 아니어도 규칙을 다시 만들 이유다
+    const newerPrerelease = p.tag ? runtime.newerTags.filter((t) => tagVersion(t) === p.version && t !== tag && compareReleaseTags(p.tag!, t) < 0) : [];
+    provisional.push({ version: p.version, tag, tagged, rteBom, ...(p.tag ? { evidenceTag: p.tag, newerPrerelease } : {}) });
+    if (newerPrerelease.length && !tagged) {
+      warnings.push(`${p.version} 의 규칙 근거(${p.tag})보다 새 프리릴리스 태그가 있습니다: ${newerPrerelease.join(", ")}`);
+      procedure.push(`catalog/update-mapping.json 의 mavenSteps(${p.version}) tag 를 ${newerPrerelease[0]} 로 올리고 \`node scripts/generate-update-rules.mjs --runtime-dir <clone>\` 로 다시 생성 → \`npm run test:update\``);
+    }
     if (tagged) {
       warnings.push(`${p.version} 의 GitHub 태그(${tag})가 생겼습니다 — 지금 규칙은 저장소 sources jar 근거(provisional)입니다`);
       procedure.push(`catalog/update-mapping.json 의 mavenSteps 에서 ${p.version} 을 빼고 recommended 를 ${p.version} 으로 올린 뒤 \`node scripts/generate-update-rules.mjs\` 로 git 태그 근거로 다시 생성`);
     }
     if (rteBom?.sha256Changed) warnings.push(`egovframe-rte-root ${p.version} pom 의 sha256 이 고정값과 다릅니다 — 정식 배포 전 재배포로 보입니다. 기준(dependency-baseline-${p.version.split(".").slice(0, 2).join(".")}.json)을 다시 생성하세요`);
   }
+  // v1.28: 태그 없는 버전의 근거 프리릴리스 태그까지는 이미 반영한 것 — "새 태그" 경고에서 뺀다(v5.1.0-Beta·Beta-2 가 매번 경고로 뜨지 않게)
+  const covered = (updateRules?.provisional ?? []).filter((p) => p.tag).map((p) => p.tag!);
+  if (covered.length) runtime.newerTags = runtime.newerTags.filter((t) => !covered.some((c) => tagVersion(c) === tagVersion(t) && compareReleaseTags(t, c) <= 0));
   if (runtime.newerTags.length) {
     warnings.push(`egovframe-runtime 에 규칙 근거(${runtime.pinnedTag})보다 새 태그가 있습니다: ${runtime.newerTags.join(", ")} — 전환 규칙·목표 RTE 버전이 뒤처질 수 있습니다`);
     procedure.push(`catalog/migration-mapping.json 의 runtime.toTag 를 ${runtime.newerTags[0]} 로 올리고 \`node scripts/generate-migration-rules.mjs --runtime-dir <clone> --components-dir <clone>\` 로 규칙을 다시 생성(제거 클래스에 새 사유가 필요하면 생성기가 멈춥니다) → \`npm run test:migration-rules\``);
@@ -325,7 +334,7 @@ export async function checkCatalogDrift(deps: CatalogDriftDeps = {}): Promise<Ca
   if (bootBom?.sha256Changed) warnings.push(`spring-boot-dependencies ${bootBom.version} pom 의 sha256 이 고정값과 다릅니다(Maven Central 재배포) — 기준을 다시 생성해 확인하세요`);
   if (warnings.length) procedure.push("CHANGELOG.md 에 갱신 내용을 적고 버전을 올려 릴리스");
   const errors = [runtime, components, ...parents, bootBom].filter((x) => x && x.error).length;
-  const upToDate = !provisional.some((p) => p.tagged || p.rteBom?.sha256Changed) && !runtime.newerTags.length && !(components?.newerTags.length) && !runtime.moved && !components?.moved && parents.every((p) => !p.newerVersions.length && !p.sha256Changed) && !bootBom?.sha256Changed;
+  const upToDate = !provisional.some((p) => p.tagged || p.rteBom?.sha256Changed || p.newerPrerelease?.length) && !runtime.newerTags.length && !(components?.newerTags.length) && !runtime.moved && !components?.moved && parents.every((p) => !p.newerVersions.length && !p.sha256Changed) && !bootBom?.sha256Changed;
   return {
     migrationRules: { surveyedAt: rules.surveyedAt, runtime, components },
     dependencyBaseline: { surveyedAt: baseline.surveyedAt, rte: baseline.rte.version, parents, bootBom },
@@ -356,7 +365,7 @@ export function renderCatalogDriftLines(r: CatalogDriftResult): string[] {
     const b = r.dependencyBaseline.bootBom;
     L.push(`  - ${b.artifactId} ${b.version}: pom sha256 ${b.sha256Changed === null ? "확인 실패" : b.sha256Changed ? "변경됨" : "동일"}${b.error ? ` · 오류: ${b.error}` : ""}`);
   }
-  for (const p of r.provisional ?? []) L.push(`- ${p.version}: ${p.tagged ? `GitHub 태그 ${p.tag} 생김 — 규칙 재생성 필요` : `저장소 배포 기준(GitHub 태그 ${p.tag} 없음)`}${p.rteBom ? ` · egovframe-rte-root pom sha256 ${p.rteBom.sha256Changed === null ? `확인 실패${p.rteBom.error ? `(${p.rteBom.error})` : ""}` : p.rteBom.sha256Changed ? "변경됨" : "동일"}` : ""}`);
+  for (const p of r.provisional ?? []) L.push(`- ${p.version}: ${p.tagged ? `GitHub 태그 ${p.tag} 생김 — 규칙 재생성 필요` : `저장소 배포 기준(GitHub 태그 ${p.tag} 없음)`}${p.evidenceTag ? ` · 근거 프리릴리스 ${p.evidenceTag}${p.newerPrerelease?.length ? ` → 더 새 ${p.newerPrerelease.join(", ")}` : ""}` : ""}${p.rteBom ? ` · egovframe-rte-root pom sha256 ${p.rteBom.sha256Changed === null ? `확인 실패${p.rteBom.error ? `(${p.rteBom.error})` : ""}` : p.rteBom.sha256Changed ? "변경됨" : "동일"}` : ""}`);
   L.push(`- 카탈로그 drift: ${r.upToDate ? "없음" : "있음"}${r.errors ? ` (확인 실패 ${r.errors}건)` : ""}`);
   for (const w of r.warnings) L.push(`- 경고: ${w}`);
   if (r.procedure.length) { L.push(`- 갱신 절차:`); r.procedure.forEach((p, i) => L.push(`  ${i + 1}. ${p}`)); }

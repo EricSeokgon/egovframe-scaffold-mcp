@@ -104,6 +104,18 @@ try {
   const viaGit = await checkCatalogDrift({ fetchText: async (url) => { if (url === gitRefsUrl(RT)) return pkt([`${rules.source.toCommit} refs/tags/${rules.source.toTag}`, `${A} refs/tags/v9.0.0-Final`]); throw new Error("blocked"); }, fetchStatus: async () => 404, rules, baseline, githubToken: null });
   assert(viaGit.migrationRules.runtime.source === "git" && viaGit.migrationRules.runtime.newerTags.join() === "v9.0.0-Final" && !viaGit.migrationRules.runtime.error, "API·태그 페이지가 막혀도 git 참조 목록으로 새 태그 확인");
 
+  // v1.28: 태그 없는 버전의 근거 프리릴리스 태그 — 그 태그까지는 "새 태그"로 경고하지 않고, 더 새 프리릴리스(RC 등)만 알린다
+  {
+    const ur = { provisional: [{ version: "5.1.0", kind: "maven-sources", reason: "x", tag: "v5.1.0-Beta-2", prerelease: true, commit: A }] };
+    const runP = (tags) => checkCatalogDrift({ fetchText: async (url) => { if (url === gitRefsUrl(RT)) return pkt([`${rules.source.toCommit} refs/tags/${rules.source.toTag}`, ...tags.map((t, i) => `${String(i + 1).repeat(40).slice(0, 40)} refs/tags/${t}`)]); if (url === gitRefsUrl(CC)) return pkt([`${rules.source.components.toCommit} refs/tags/${rules.source.components.toTag}`]); throw new Error("blocked"); }, fetchStatus: async () => 404, rules, baseline, updateRules: ur, githubToken: null });
+    const p0 = await runP(["v5.1.0-Beta", "v5.1.0-Beta-2"]);
+    assert(p0.migrationRules.runtime.newerTags.length === 0 && p0.provisional[0].evidenceTag === "v5.1.0-Beta-2" && p0.provisional[0].newerPrerelease.length === 0 && !p0.warnings.some((w) => w.includes("새 태그") || w.includes("프리릴리스")), "근거 태그(Beta-2)와 그 이전(Beta)은 경고하지 않음");
+    const p1 = await runP(["v5.1.0-Beta", "v5.1.0-Beta-2", "v5.1.0-RC1"]);
+    assert(JSON.stringify(p1.provisional[0].newerPrerelease) === '["v5.1.0-RC1"]' && p1.upToDate === false && p1.warnings.some((w) => w.includes("규칙 근거(v5.1.0-Beta-2)보다 새 프리릴리스 태그") && w.includes("v5.1.0-RC1")) && p1.procedure.some((x) => x.includes("v5.1.0-RC1")) && renderCatalogDriftLines(p1).some((l) => l.includes("근거 프리릴리스 v5.1.0-Beta-2 → 더 새 v5.1.0-RC1")), "근거보다 새 프리릴리스(RC1) → 경고·절차·렌더링");
+    const p2 = await runP(["v5.1.0-Beta-2", "v5.1.0-Final"]);
+    assert(p2.provisional[0].tagged === true && p2.provisional[0].newerPrerelease.join() === "" && p2.warnings.some((w) => w.includes("v5.1.0-Final")), "Final 태그가 생기면 기존 경고(규칙을 git 태그 근거로)");
+  }
+
   // ── 저장소 템플릿의 고정 뒤 변화 ────────────────────
   const initText = JSON.stringify({ templates: [] });
   const repoOf = (k) => TEMPLATES[k].repo;

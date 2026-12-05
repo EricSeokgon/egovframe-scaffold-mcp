@@ -1,6 +1,6 @@
 // node test/rte51.mjs — 표준프레임워크 5.1.0 대응 2단계(v1.18) 게이트 (오프라인, 플랫폼 중립)
 //   5.1.x 브랜치 근거 · Boot 스타터 자동구성 변경(의존성으로 탐지) · Spring Security 6.5 폐기 예정 RequestMatcher 전환(auto/manual·적용) ·
-//   JUnit Jupiter 6(5.1.0 parent) MediaType 모호성 · create rteVersion(alignPom target)
+//   JUnit Jupiter 6 MediaType 모호성(규칙 — v1.28 의 5.1.0 parent 는 5.12.2 라 동작하지 않음) · create rteVersion(alignPom target)
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -94,7 +94,9 @@ try {
     write(d, "pom.xml", BOOT_POM("5.0.1"));
     write(d, "src/test/java/t/T.java", T);
     const r51 = updateProject({ projectDir: d, target: "5.1.0" }), r502 = updateProject({ projectDir: d, target: "5.0.2" });
-    assert(r51.items.filter((i) => i.kind === "library-change").length === 1 && r51.notes.some((x) => x.includes("JUnit Jupiter 를 5.x → 6.x")) && !r502.items.some((i) => i.kind === "library-change"), `5.0.1 → 5.1.0 이면 보고·안내, 5.0.2 목표면 없음(parent 의 junit-jupiter.version 비교) (${JSON.stringify(r51.summary.byKind)})`);
+    // v1.28: Beta 2 로 다시 배포된 5.1.0 parent 는 JUnit Jupiter 5.12.2 를 관리한다(Beta 1 은 6.1.3) — 5.1.0 으로 올려도 6.x 전환이 아니므로 항목이 없다.
+    //        규칙(parent 의 junit-jupiter.version 비교)은 그대로 두고, 6.x 를 관리하는 parent 가 나오면 다시 동작한다.
+    assert(!r51.items.some((i) => i.kind === "library-change") && !r51.notes.some((x) => x.includes("JUnit Jupiter 를 5.x → 6.x")) && !r502.items.some((i) => i.kind === "library-change"), `5.1.0(Beta 2 parent, JUnit 5.12.2)·5.0.2 목표 모두 JUnit 6 항목 없음 (${JSON.stringify(r51.summary.byKind)})`);
   }
 
   // ── create rteVersion: alignPom(target) ───────────────

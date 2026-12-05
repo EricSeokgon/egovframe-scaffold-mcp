@@ -24,7 +24,7 @@ const dep = (g, a, v) => `<dependency><groupId>${g}</groupId><artifactId>${a}</a
 try {
   // ── Maven 멀티 모듈(공식 msa-common-components 모양) ──
   const mvn = path.join(root, "msa");
-  write(mvn, "pom.xml", `<project><groupId>egov.msa</groupId><artifactId>egov-msa</artifactId><version>5.0.4</version><packaging>pom</packaging><modules><module>ConfigServer</module><module>EurekaServer</module><module>EgovBoard</module><module>CommonLib</module><module>Child</module></modules></project>`);
+  write(mvn, "pom.xml", `<project><groupId>egov.msa</groupId><artifactId>egov-msa</artifactId><version>5.0.4</version><packaging>pom</packaging><modules><module>ConfigServer</module><module>EurekaServer</module><module>EgovBoard</module><module>CommonLib</module><module>Child</module></modules><dependencyManagement><dependencies><dependency><groupId>org.springframework.cloud</groupId><artifactId>spring-cloud-dependencies</artifactId><version>2025.0.0</version><type>pom</type><scope>import</scope></dependency></dependencies></dependencyManagement></project>`);
   write(mvn, "ConfigServer/pom.xml", bootPom("ConfigServer", dep("org.springframework.cloud", "spring-cloud-config-server")));
   write(mvn, "ConfigServer/src/main/resources/application.yml", "server:\n  port: 8888\nspring:\n  profiles:\n    active: native\n  cloud:\n    config:\n      server:\n        native:\n          search-locations: classpath:/config # 설정\n");
   write(mvn, "ConfigServer/src/main/resources/config/application-local.yml", "datasource:\n  url: jdbc:mysql://localhost:3306/com\n  username: com\n  password: com01\n");
@@ -165,6 +165,30 @@ try {
   assert(sc.byModule?.length === 5 && sc.byModule.find((m) => m.module === "EgovBoard").low === 1 && sc.byModule.find((m) => m.module === "ConfigServer").total === 1 && sc.byModule.reduce((n, m) => n + m.total, 0) <= sc.summary.total, "보안약점 모듈별 건수(모듈 밖 파일은 합계에만)");
   const a = await assessProject({ projectDir: mvn });
   assert(a.modules?.length === 5 && a.modules.find((m) => m.name === "EgovBoard").updateAuto === 1 && renderAssessmentMarkdown(a).includes("### 모듈 (5개"), "평가서 모듈 표(의존성·최신 유지·보안약점)");
+
+  // ── v1.28: 5.1.0 msa-common-components 구성 — 설정 서버 내장 HSQLDB(hsql.port), 자리표시자 기본값의 브로커·Redis 호스트, Redis 비밀번호 ──
+  {
+    const w51 = path.join(root, "msa51");
+    write(w51, "pom.xml", `<project><groupId>egov.msa</groupId><artifactId>m51</artifactId><version>5.1.0</version><packaging>pom</packaging><modules><module>ConfigServer</module><module>EgovBoard</module><module>EgovLogin</module></modules></project>`);
+    write(w51, "ConfigServer/pom.xml", bootPom("ConfigServer", dep("org.springframework.cloud", "spring-cloud-config-server"), egovParent("5.1.0")));
+    write(w51, "ConfigServer/src/main/resources/application.yml", "server:\n  port: 8888\nspring:\n  cloud:\n    config:\n      server:\n        native:\n          search-locations: classpath:/config\nhsql:\n  enabled: ${HSQL_ENABLED:true}\n  address: ${HSQL_ADDRESS:127.0.0.1}\n  port: ${HSQL_PORT:9001}\n");
+    write(w51, "ConfigServer/src/main/resources/config/application-local.yml", "datasource:\n  url: ${DB_URL:jdbc:hsqldb:hsql://localhost:9001/com}\n");
+    write(w51, "EgovBoard/pom.xml", bootPom("EgovBoard", dep("org.springframework.boot", "spring-boot-starter-web"), egovParent("5.1.0")));
+    write(w51, "EgovBoard/src/main/resources/application.yml", "server:\n  port: 0\nspring:\n  config:\n    import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}\n  datasource:\n    url: ${datasource.url:jdbc:hsqldb:hsql://localhost:9001/com}\n  rabbitmq:\n    host: ${RABBITMQ_HOST:localhost}\n    port: ${RABBITMQ_PORT:5672}\n");
+    write(w51, "EgovLogin/pom.xml", bootPom("EgovLogin", dep("org.springframework.boot", "spring-boot-starter-web"), egovParent("5.1.0")));
+    write(w51, "EgovLogin/src/main/resources/application.yml", "server:\n  port: 0\nspring:\n  data:\n    redis:\n      host: ${REDIS_HOST:localhost}\n      port: ${REDIS_PORT:6379}\n      password: ${REDIS_PASSWORD:redis001}\n");
+    const p51 = planWorkspaceDeploy(w51);
+    const s51 = (nm) => p51.services.find((x) => x.name === nm);
+    const e51 = (x) => Object.fromEntries(x.env.map((e) => [e.name, e.value]));
+    assert(e51(s51("configserver")).HSQL_ADDRESS === "0.0.0.0" && /hsql:\/\/configserver:9001\/com/.test(e51(s51("egovboard")).SPRING_DATASOURCE_URL) && s51("egovboard").dependsOn.includes("configserver") && !p51.infra.some((i) => i.kind === "db") && p51.notes.some((x) => x.includes("내장 DB 서버(hsql.port=9001)")), "5.1.0: 설정 서버 내장 HSQLDB(9001) → 그 서비스로 연결·0.0.0.0 바인딩·DB 컨테이너 없음");
+    assert(p51.unresolved.length === 0 && p51.services.find((x) => x.name === "configserver").configRepo.files[0].content.includes("hsql://configserver:9001/com"), "설정 서버 저장소 사본의 9001 참조도 configserver 로, 대상 모르는 참조 0");
+    assert(e51(s51("egovboard")).SPRING_RABBITMQ_HOST === "rabbitmq" && e51(s51("egovlogin")).SPRING_DATA_REDIS_HOST === "redis" && p51.infra.map((i) => i.name).sort().join() === "rabbitmq,redis", "자리표시자 기본값(${RABBITMQ_HOST:localhost}·${REDIS_HOST:localhost})도 컨테이너 이름으로, 브로커·Redis 인프라");
+    const redis = p51.infra.find((i) => i.name === "redis");
+    assert(redis.command.join(" ").includes('--requirepass "$$REDIS_PASSWORD"') && redis.env.REDIS_PASSWORD === "${REDIS_PASSWORD:-CHANGE_ME}" && redis.healthcheck.includes("-a") && s51("egovlogin").env.find((e) => e.name === "SPRING_DATA_REDIS_PASSWORD").secret && p51.notes.some((x) => x.startsWith("redis:") && x.includes("REDIS_PASSWORD")), "Redis 비밀번호를 쓰는 서비스 → 같은 비밀번호로 Redis 기동(인증 없는 Redis 에 AUTH 를 보내면 실패)");
+    const g51 = await generateDeploy({ projectDir: w51, buildInImage: false });
+    const c51 = g51.files.find((f) => f.path === "deploy/docker-compose.yml").content, env51 = g51.files.find((f) => f.path === "deploy/.env.example").content;
+    assert(validateCompose(c51) === null && /REDIS_PASSWORD=CHANGE_ME/.test(env51) && c51.includes("HSQL_ADDRESS: '0.0.0.0'"), `generateDeploy: compose 공식 스키마 통과, .env 에 REDIS_PASSWORD${validateCompose(c51) ? `: ${validateCompose(c51)}` : ""}`);
+  }
 } catch (e) {
   console.error(e instanceof Error ? e.stack : e);
   process.exitCode = 1;

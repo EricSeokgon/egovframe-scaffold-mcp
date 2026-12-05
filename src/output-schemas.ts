@@ -102,6 +102,7 @@ const DependencyStatus = z.enum(["ok", "outdated", "managed", "legacy", "replace
 const DependencyBasis = z.enum(["parent", "family", "boot-bom", "rte-transitive", "migration-rules"]);
 export const DependenciesOutput = loose({
   rulePacks: rulePacksField,
+  localRepository: loose({ dir: z.string(), checked: z.number().int(), stale: z.array(loose({ groupId: z.string(), artifactId: z.string(), version: z.string(), path: z.string(), expectedSha256: z.string(), actualSha256: z.string() })) }).optional(),
   projectDir: z.string(),
   buildSystem: z.enum(["maven", "gradle", "unknown"]),
   offline: z.boolean(),

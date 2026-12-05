@@ -215,16 +215,16 @@
       "reason_en": "EgovExceptionHandler now returns validation failures (WebExchangeBindException, HandlerMethodValidationException) as a response with an error list and title, returns type-mismatch failures and Spring standard ErrorResponse with their own status codes, and propagates already-committed responses. EgovErrorCode gained 415 (E012) and 413 (E013). Clients and tests that rely on the response JSON shape or status codes (previously handled as 500) need checking."
     },
     {
-      "id": "r2dbc-not-in-bom",
+      "id": "r2dbc-repository-constructor",
       "since": "5.1.0",
       "kind": "api",
       "classes": [
         "org.egovframe.rte.psl.reactive.r2dbc.repository.EgovR2dbcRepository"
       ],
-      "summary": "psl-reactive-r2dbc 가 5.1.0 BOM 관리에서 빠짐",
-      "summary_en": "psl-reactive-r2dbc dropped from the 5.1.0 BOM",
-      "reason": "egovframe-rte-psl-reactive-r2dbc 5.1.0 jar 는 저장소에 있지만 parent 가 import 하는 egovframe-rte-root 5.1.0 의 dependencyManagement 에는 없다. 5.1.0 parent 아래에서 버전 없이 선언하면 빌드가 실패하므로 <version>${egovframe.rte.version}</version> 을 명시한다. EgovR2dbcRepository 에 (DatabaseClient, R2dbcDialect, R2dbcConverter) 생성자가 추가됐다.",
-      "reason_en": "The egovframe-rte-psl-reactive-r2dbc 5.1.0 jar is in the repository but is not in the dependencyManagement of egovframe-rte-root 5.1.0, which the parent imports. Declaring it without a version under the 5.1.0 parent fails the build, so set <version>${egovframe.rte.version}</version> explicitly. EgovR2dbcRepository gained a (DatabaseClient, R2dbcDialect, R2dbcConverter) constructor."
+      "summary": "EgovR2dbcRepository 에 DatabaseClient 생성자 추가(psl-reactive-r2dbc 는 재배포본 BOM 에 다시 들어옴)",
+      "summary_en": "EgovR2dbcRepository gained a DatabaseClient constructor (psl-reactive-r2dbc is back in the redeployed BOM)",
+      "reason": "EgovR2dbcRepository 에 (DatabaseClient, R2dbcDialect, R2dbcConverter) 생성자가 추가됐다 — 기존 (ConnectionFactory) 생성자는 그대로다. 11-10 조사 때의 egovframe-rte-root 5.1.0 에는 psl-reactive-r2dbc 관리가 없어 버전 명시를 안내했지만, Beta 2 로 다시 배포된 BOM(2026-11-16)에는 다시 들어와 버전 없이 선언해도 된다. 그 사이 버전을 명시해 둔 프로젝트는 그대로 두어도 같다.",
+      "reason_en": "EgovR2dbcRepository gained a (DatabaseClient, R2dbcDialect, R2dbcConverter) constructor; the existing (ConnectionFactory) constructor is unchanged. The egovframe-rte-root 5.1.0 surveyed on 11-10 did not manage psl-reactive-r2dbc, so an explicit version was advised, but the BOM redeployed as Beta 2 (2026-11-16) manages it again and it can be declared without a version. Projects that pinned the version meanwhile are unaffected."
     },
     {
       "id": "boot-starter-autoconfig",
@@ -252,9 +252,10 @@
     {
       "version": "5.1.0",
       "modulesFrom": "egovframe-rte-root",
-      "reason": "GitHub egovframe-runtime 에 v5.1.0-Final 태그가 없어(2026-11-10) 표준프레임워크 Maven 저장소의 5.0.2·5.1.0 sources jar 비교에 5.1.x 브랜치(5.1.0 Beta 소스, 2026-11-05) 비교를 더한다",
-      "reason_en": "egovframe-runtime has no v5.1.0-Final tag on GitHub (2026-11-10), so the 5.0.2 and 5.1.0 sources jars from the eGovFrame Maven repository are compared, together with the 5.1.x branch (5.1.0 Beta sources, 2026-11-05)",
-      "branch": "5.1.x"
+      "reason": "GitHub egovframe-runtime 에 v5.1.0-Final 태그가 없어(2026-12-05, 최신 프리릴리스 태그 v5.1.0-Beta-2) 표준프레임워크 Maven 저장소의 5.0.2·5.1.0 sources jar 비교에 v5.1.0-Beta-2 태그(2026-11-17) 소스 비교를 더한다",
+      "reason_en": "egovframe-runtime has no v5.1.0-Final tag on GitHub (2026-12-05; latest prerelease tag v5.1.0-Beta-2), so the 5.0.2 and 5.1.0 sources jars from the eGovFrame Maven repository are compared, together with the sources at the v5.1.0-Beta-2 tag (2026-11-17)",
+      "branch": "5.1.x",
+      "tag": "v5.1.0-Beta-2"
     }
   ]
 }

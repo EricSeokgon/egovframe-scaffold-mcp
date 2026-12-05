@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "surveyedAt": "2026-11-10",
+  "surveyedAt": "2026-12-05",
   "generatedBy": "scripts/generate-update-rules.mjs",
   "note": "5.x 안의 갱신(migrate_egovframe_project target=5.0.x) 규칙. parent·RTE 버전은 auto, 바뀐 API·동작은 프로젝트가 그 클래스를 참조할 때만 manual 로 보고한다.",
   "source": {
@@ -28,11 +28,11 @@
         "version": "5.1.0",
         "kind": "maven-sources",
         "from": "5.0.2",
-        "reason": "GitHub egovframe-runtime 에 v5.1.0-Final 태그가 없어(2026-11-10) 표준프레임워크 Maven 저장소의 5.0.2·5.1.0 sources jar 비교에 5.1.x 브랜치(5.1.0 Beta 소스, 2026-11-05) 비교를 더한다",
-        "reason_en": "egovframe-runtime has no v5.1.0-Final tag on GitHub (2026-11-10), so the 5.0.2 and 5.1.0 sources jars from the eGovFrame Maven repository are compared, together with the 5.1.x branch (5.1.0 Beta sources, 2026-11-05)",
+        "reason": "GitHub egovframe-runtime 에 v5.1.0-Final 태그가 없어(2026-12-05, 최신 프리릴리스 태그 v5.1.0-Beta-2) 표준프레임워크 Maven 저장소의 5.0.2·5.1.0 sources jar 비교에 v5.1.0-Beta-2 태그(2026-11-17) 소스 비교를 더한다",
+        "reason_en": "egovframe-runtime has no v5.1.0-Final tag on GitHub (2026-12-05; latest prerelease tag v5.1.0-Beta-2), so the 5.0.2 and 5.1.0 sources jars from the eGovFrame Maven repository are compared, together with the sources at the v5.1.0-Beta-2 tag (2026-11-17)",
         "bom": {
           "url": "https://maven.egovframe.go.kr/maven/org/egovframe/rte/egovframe-rte-root/5.1.0/egovframe-rte-root-5.1.0.pom",
-          "sha256": "8a6b085f849b4c32a6ef4cf372a61b76f2d7d2b3f96389191bf6bf19a7b76292"
+          "sha256": "f687c2a674d0436f02fe762e0d9034251d6c7894a0bd7d96870a78b0c78bc907"
         },
         "modules": [
           {
@@ -40,7 +40,7 @@
             "from": null,
             "to": {
               "version": "5.1.0",
-              "sha256": "a6a695655d4d6ab5ee892755571b08863c9af3c2c0a26471570a4ef17d3df82a"
+              "sha256": "0801cd6d2cc81c6fcd1e7471987557e39c8ba7274b85e1b92106d7942c386f96"
             },
             "changed": 43
           },
@@ -49,7 +49,7 @@
             "from": null,
             "to": {
               "version": "5.1.0",
-              "sha256": "753f3b88a6e562cecc0b36f7ebd4b8f4b1e31ee13cf579ebefb2d02ea4a4f8a1"
+              "sha256": "4305784e5ac890d51f1bad2854028dbb3aad025828d02d7abeab26f8551d3627"
             },
             "changed": 21
           },
@@ -58,7 +58,7 @@
             "from": null,
             "to": {
               "version": "5.1.0",
-              "sha256": "d36efca2321b02d6844b33ca63f6cf0f9ad3cd03660133345ebc654aa2ec03be"
+              "sha256": "55b949ebaf3dde87e01db4238c310232e2523575de6a7f0ce1db270ecae7cb5e"
             },
             "changed": 18
           },
@@ -70,9 +70,9 @@
             },
             "to": {
               "version": "5.1.0",
-              "sha256": "eb6a373e3b8665bb9f4985a0094378155cc62fcc930c8be02e125bde964506c0"
+              "sha256": "29d91b2ac275d73ee6393572df9a92c510041c029047929188c299098edd862b"
             },
-            "changed": 9
+            "changed": 64
           },
           {
             "artifactId": "egovframe-rte-fdl-access",
@@ -82,9 +82,9 @@
             },
             "to": {
               "version": "5.1.0",
-              "sha256": "9186f16a67aa8733fc68c7f14ade51ddd274506ba92b92986cdfd43e1e8714c0"
+              "sha256": "4583b91099d9cbb8fc9d791892a2a2abbeba3ec7e19f6f30204427f0ce6a3939"
             },
-            "changed": 0
+            "changed": 17
           },
           {
             "artifactId": "egovframe-rte-fdl-cmmn",
@@ -94,9 +94,9 @@
             },
             "to": {
               "version": "5.1.0",
-              "sha256": "ec57a525dce8bf040332d3538b7a4e8f91e8f01988b2cfc17dde8b7dd0123d84"
+              "sha256": "df4ad7b67699e6057ff44ce44b3ed131face8dd9a8fbd194c064b19eaff6740b"
             },
-            "changed": 12
+            "changed": 26
           },
           {
             "artifactId": "egovframe-rte-fdl-crypto",
@@ -106,9 +106,9 @@
             },
             "to": {
               "version": "5.1.0",
-              "sha256": "d66dabb2d3f6ccbd386faebd7e5619a0e609236f51a9448fc2090c42d09c2550"
+              "sha256": "21652e49b46caabf63f2b7f460d7f705fe6b8bdb6b81e2ee1c5f1954eb74e1ff"
             },
-            "changed": 0
+            "changed": 17
           },
           {
             "artifactId": "egovframe-rte-fdl-excel",
@@ -118,9 +118,9 @@
             },
             "to": {
               "version": "5.1.0",
-              "sha256": "eb2cf8f9324eb1a45b0d9eb0e1bbfa16b14222c4e96340a7b130cae874942afc"
+              "sha256": "b1eef6fb5695419865f8bd306687d79fa768bb7f4bb661eee8ea5c9116d26ceb"
             },
-            "changed": 3
+            "changed": 10
           },
           {
             "artifactId": "egovframe-rte-fdl-filehandling",
@@ -130,7 +130,7 @@
             },
             "to": {
               "version": "5.1.0",
-              "sha256": "255b31579771fb358ad96e6e9d1c384d2775d3a560ab2d49ef4db058ff24d610"
+              "sha256": "a43ff0aab60d7eac4fb2d36332336813f69a9bb6f02b9852521897e1bedc1626"
             },
             "changed": 11
           },
@@ -142,9 +142,9 @@
             },
             "to": {
               "version": "5.1.0",
-              "sha256": "3ccbd7e895880864521941258ad58ed7fcac3d3920ca20c56df8a429337cd609"
+              "sha256": "8c93413a3f1627dfaf65c0c16494c5e426bb932e022f6cacc7f4f13ada757cb0"
             },
-            "changed": 1
+            "changed": 11
           },
           {
             "artifactId": "egovframe-rte-fdl-logging",
@@ -154,9 +154,9 @@
             },
             "to": {
               "version": "5.1.0",
-              "sha256": "814ca316c85608757ee4e3ca718a2e8ef9df8379ee29a6a30897e25b197cda1a"
+              "sha256": "b7eda80b648052bd6ee0bdf0e16024d2b5c46541fa4c5b2cfd8d38c723a6140d"
             },
-            "changed": 1
+            "changed": 4
           },
           {
             "artifactId": "egovframe-rte-fdl-property",
@@ -166,9 +166,9 @@
             },
             "to": {
               "version": "5.1.0",
-              "sha256": "e695df2d144a9f214d7f816f28205b885605ec822b2fb320a4ec32f643c48346"
+              "sha256": "51f1ef579eab45fea05181f1f0347d5edb6c22b337857c9b6c3aa0a68b70510e"
             },
-            "changed": 1
+            "changed": 6
           },
           {
             "artifactId": "egovframe-rte-fdl-reactive",
@@ -178,9 +178,9 @@
             },
             "to": {
               "version": "5.1.0",
-              "sha256": "2a6b9b18d743715c9d9765b662557fda8f1af61e2ff91d1e29766e8097ce62c9"
+              "sha256": "53df97bbbd4097c9b432af4893ecaefe6c1ba6bb407fc6120520723f3534665b"
             },
-            "changed": 2
+            "changed": 4
           },
           {
             "artifactId": "egovframe-rte-fdl-security",
@@ -190,9 +190,9 @@
             },
             "to": {
               "version": "5.1.0",
-              "sha256": "a72484c07633e4e75c2d0627b8dd82c0de0040a62f7deab7e92b5121f08824fb"
+              "sha256": "86c0def639ecad0e91165793fde580ec253c42bacf8a48b274ce9fbe4facdb86"
             },
-            "changed": 0
+            "changed": 28
           },
           {
             "artifactId": "egovframe-rte-fdl-string",
@@ -202,9 +202,9 @@
             },
             "to": {
               "version": "5.1.0",
-              "sha256": "306eb0d6aeeb4d2b330af122b6242e208263413a34427c72d4493565bc20bb80"
+              "sha256": "77a110408e3ba64a1fd726d9852a51d079a457bffe3285d936a423a9223a0fd6"
             },
-            "changed": 7
+            "changed": 11
           },
           {
             "artifactId": "egovframe-rte-fdl-xml",
@@ -214,9 +214,9 @@
             },
             "to": {
               "version": "5.1.0",
-              "sha256": "b5ef321e55f3cfee018911dacc9a20ac1684204b62a2a9f75b29324f28f2412c"
+              "sha256": "4c2f4ff919272a222013eb25511fc075f6382d8bd789d964764e6343c5c574ab"
             },
-            "changed": 0
+            "changed": 12
           },
           {
             "artifactId": "egovframe-rte-itl-integration",
@@ -226,9 +226,9 @@
             },
             "to": {
               "version": "5.1.0",
-              "sha256": "5102700405464695d2aa20b5305670f52999f47d3e0ca0b776c268d0411d12c5"
+              "sha256": "868370985f869365dfc6b415fd0e3217f359c575256639cf8d5cc0adf1ef5df5"
             },
-            "changed": 2
+            "changed": 50
           },
           {
             "artifactId": "egovframe-rte-itl-webservice",
@@ -238,9 +238,9 @@
             },
             "to": {
               "version": "5.1.0",
-              "sha256": "f416b8094999230cd7487b8da2db5eecca28a500a8b1ac817a318a54fdd5f920"
+              "sha256": "22aef21ace48848ae591d72da851492a2379aad4e5895ad2eee1bd72cec715cf"
             },
-            "changed": 0
+            "changed": 27
           },
           {
             "artifactId": "egovframe-rte-psl-data-jpa",
@@ -250,9 +250,9 @@
             },
             "to": {
               "version": "5.1.0",
-              "sha256": "5b2acf96fe306e89732013bf9da5b814735f30d9ea2f78bae618a2218dad71e0"
+              "sha256": "f4fff2e495cde6a880e5e86b2b7384e3bfa1aac4aabdbb2c14a44ea0a7f0921b"
             },
-            "changed": 5
+            "changed": 6
           },
           {
             "artifactId": "egovframe-rte-psl-data-mongodb",
@@ -262,9 +262,9 @@
             },
             "to": {
               "version": "5.1.0",
-              "sha256": "2b2faf5075d362eae1986f52d659036e43220f4e06514a76370c8c95ade5b6f6"
+              "sha256": "c614f001e90a98575d2a55b7014189dc79dc9bb68e53182ba6ad8ec97d1a5156"
             },
-            "changed": 0
+            "changed": 2
           },
           {
             "artifactId": "egovframe-rte-psl-dataaccess",
@@ -274,9 +274,9 @@
             },
             "to": {
               "version": "5.1.0",
-              "sha256": "976d047af292b24fd3a87db23f12d1ef04283e329e620fa5c43384d6774f224e"
+              "sha256": "a80ff7c81a84058b0cac164cfadde676f8a0f3d68864c55267e6f49ad9c4ad08"
             },
-            "changed": 0
+            "changed": 20
           },
           {
             "artifactId": "egovframe-rte-psl-reactive-cassandra",
@@ -286,9 +286,9 @@
             },
             "to": {
               "version": "5.1.0",
-              "sha256": "e7d0f2144a5d960dfb6f91b165f6eced8b80bc02ae36ad6eee878c529d176b11"
+              "sha256": "06c61632fa62fd84052d90b8d8900ce9902d90c7b8b92f928b8889dc4b0656ae"
             },
-            "changed": 0
+            "changed": 2
           },
           {
             "artifactId": "egovframe-rte-psl-reactive-mongodb",
@@ -298,9 +298,9 @@
             },
             "to": {
               "version": "5.1.0",
-              "sha256": "20e7dc1537f333e976f7ac799d075cbe0863bcc9d34a63bfdaf661e2b39db313"
+              "sha256": "609c432efa96bcb35464b5d5806f27f49b1a32cef38f074123cae8a0a93423e3"
             },
-            "changed": 0
+            "changed": 2
           },
           {
             "artifactId": "egovframe-rte-psl-reactive-r2dbc",
@@ -310,9 +310,9 @@
             },
             "to": {
               "version": "5.1.0",
-              "sha256": "c3649c4482489426aa6bbb6670b3f4725837baf790ce6b2a58aa25a81f85812a"
+              "sha256": "380e0ed687c2831c7eb7539537600e0f7257af3e7ae522208d60770429a29b04"
             },
-            "changed": 3
+            "changed": 4
           },
           {
             "artifactId": "egovframe-rte-psl-reactive-redis",
@@ -322,9 +322,9 @@
             },
             "to": {
               "version": "5.1.0",
-              "sha256": "3d61f13967b9a86194d580c6219744cfcde04dc284e52d7df03a223143261db8"
+              "sha256": "f21aaae2270d78ee1854c17f71e61185ecb1ea9a9c9a3d3fe8c85106f9a8681e"
             },
-            "changed": 0
+            "changed": 2
           },
           {
             "artifactId": "egovframe-rte-ptl-mvc",
@@ -334,9 +334,9 @@
             },
             "to": {
               "version": "5.1.0",
-              "sha256": "b810d928be1e1a3821c3f8a704d2a8239d142d9216a9620acffee390377be30a"
+              "sha256": "48a05a195f7ac9f763bae54de3486a0f54c1325e3a78aabb23e2971e9ed079b8"
             },
-            "changed": 19
+            "changed": 26
           },
           {
             "artifactId": "egovframe-rte-ptl-reactive",
@@ -346,17 +346,27 @@
             },
             "to": {
               "version": "5.1.0",
-              "sha256": "3fb5c02d92d9e571a8d87ffb5eb14136edb7f16c93ef85d47a83deea0f80fd70"
+              "sha256": "76fe6a06ff8c147e4233c3320f4f917818a127adbb270af95bd5b4e6eb9e1ebc"
             },
-            "changed": 3
+            "changed": 33
           }
         ],
         "branch": {
           "name": "5.1.x",
-          "commit": "cd9938f5471a0f17afc8fbb234b15703f1d8f918",
-          "committedAt": "2026-11-05",
+          "tag": "v5.1.0-Beta-2",
+          "prerelease": true,
+          "commit": "617153f5854ed707b93a3783f2b95743035460b1",
+          "committedAt": "2026-11-17",
           "changed": 678,
-          "compared": false
+          "compared": true,
+          "onlyInBranch": {
+            "count": 0,
+            "sample": []
+          },
+          "onlyInMaven": {
+            "count": 0,
+            "sample": []
+          }
         }
       }
     ]
@@ -373,10 +383,12 @@
     {
       "version": "5.1.0",
       "kind": "maven-sources",
-      "reason": "GitHub egovframe-runtime 에 v5.1.0-Final 태그가 없어(2026-11-10) 표준프레임워크 Maven 저장소의 5.0.2·5.1.0 sources jar 비교에 5.1.x 브랜치(5.1.0 Beta 소스, 2026-11-05) 비교를 더한다",
-      "reason_en": "egovframe-runtime has no v5.1.0-Final tag on GitHub (2026-11-10), so the 5.0.2 and 5.1.0 sources jars from the eGovFrame Maven repository are compared, together with the 5.1.x branch (5.1.0 Beta sources, 2026-11-05)",
+      "reason": "GitHub egovframe-runtime 에 v5.1.0-Final 태그가 없어(2026-12-05, 최신 프리릴리스 태그 v5.1.0-Beta-2) 표준프레임워크 Maven 저장소의 5.0.2·5.1.0 sources jar 비교에 v5.1.0-Beta-2 태그(2026-11-17) 소스 비교를 더한다",
+      "reason_en": "egovframe-runtime has no v5.1.0-Final tag on GitHub (2026-12-05; latest prerelease tag v5.1.0-Beta-2), so the 5.0.2 and 5.1.0 sources jars from the eGovFrame Maven repository are compared, together with the sources at the v5.1.0-Beta-2 tag (2026-11-17)",
       "branch": "5.1.x",
-      "commit": "cd9938f5471a0f17afc8fbb234b15703f1d8f918"
+      "tag": "v5.1.0-Beta-2",
+      "prerelease": true,
+      "commit": "617153f5854ed707b93a3783f2b95743035460b1"
     }
   ],
   "rteVersionProperties": [
@@ -642,28 +654,41 @@
             "project.build.sourceEncoding": "UTF-8",
             "project.reporting.outputEncoding": "UTF-8",
             "egovframe.rte.version": "5.1.0",
-            "jakarta.servlet-api.version": "6.0.0",
-            "jakarta.servlet.jsp-api.version": "4.0.0",
-            "jakarta.servlet.jsp.jstl.version": "3.0.1",
-            "jakarta.faces-api.version": "4.1.2",
+            "micrometer.version": "1.15.12",
+            "micrometer.egov.version": "1.15.12-egov.2",
+            "jakarta.servlet-api.version": "5.0.0",
+            "jakarta.servlet.jsp-api.version": "3.0.0",
+            "jakarta.el-api.version": "4.0.0",
+            "jakarta.el.version": "4.0.2",
+            "jakarta.servlet.jsp.jstl.version": "2.0.0",
+            "jakarta.servlet.jsp.jstl-api.version": "2.0.0",
+            "jakarta.websocket-api.version": "2.0.0",
+            "jakarta.faces-api.version": "3.0.0",
             "jakarta.inject-api.version": "2.0.1",
-            "jakarta.json-api.version": "2.1.3",
+            "jakarta.annotation-api.version": "2.0.0",
+            "jakarta.validation-api.version": "3.0.2",
+            "hibernate-validator.version": "7.0.5.Final",
+            "jakarta.json-api.version": "2.0.1",
             "jakarta.json.version": "2.0.1",
-            "jakarta.servlet.jsp.jstl-api.version": "3.0.2",
-            "jakarta.mail.version": "2.0.2",
-            "yasson.version": "3.0.4",
-            "jakarta.websocket-api.version": "2.1.1",
-            "angus.mail.version": "2.0.5",
+            "jakarta.json.bind-api.version": "2.0.0",
+            "yasson.version": "2.0.4",
+            "jakarta.mail-api.version": "2.0.1",
+            "jakarta.mail.version": "2.0.1",
+            "jakarta.activation-api.version": "2.0.1",
+            "jakarta.activation.version": "2.0.1",
+            "jakarta.xml.bind-api.version": "3.0.1",
+            "jaxb.version": "3.0.2",
+            "jakarta.xml.ws-api.version": "3.0.1",
             "commons-compress.version": "1.28.0",
             "commons-email.version": "1.6.0",
             "commons-email2-jakarta.version": "2.0.0-M1",
-            "commons-fileupload2-jakarta-servlet6.version": "2.0.0-M5",
+            "commons-fileupload2-jakarta-servlet5.version": "2.0.0-M5",
             "commons-net.version": "3.13.0",
             "commons-pool2.version": "2.13.1",
             "mariadb-java-client.version": "3.5.8",
             "postgresql.version": "42.7.11",
             "hsqldb.version": "2.7.4",
-            "parsson.version": "1.1.7",
+            "parsson.version": "1.0.5",
             "json-simple.version": "1.1.1",
             "xmlbeans.version": "5.3.0",
             "cglib.version": "3.3.0",
@@ -672,7 +697,7 @@
             "oro.version": "2.0.8",
             "selenium.version": "4.44.0",
             "httpclient5.version": "5.6.1",
-            "jaxws-rt.version": "4.0.3",
+            "jaxws-rt.version": "3.0.2",
             "jaxrpc-impl.version": "1.1.6",
             "jaxrpc-api-osgi.version": "1.1-b01",
             "jms-api.version": "1.1-rev-1",
@@ -688,7 +713,7 @@
             "spring-ldap-core.version": "3.3.8",
             "ldapsdk.version": "4.1",
             "junit.version": "4.13.2",
-            "junit-jupiter.version": "6.1.3",
+            "junit-jupiter.version": "5.12.2",
             "javaparser-core.version": "3.27.0",
             "sndng-mail.version": "1.0",
             "soap.version": "2.3.1",
@@ -834,24 +859,29 @@
             "commons-net.version": "3.13.0",
             "commons-pool2.version": "2.13.1",
             "commons-lang3.version": "3.20.0",
+            "springdoc.version": "2.8.17",
             "querydsl.version": "5.1.0",
             "hsqldb.version": "2.7.4",
             "selenium.version": "4.44.0",
-            "spring-framework.version": "6.2.19",
-            "spring-security.version": "6.5.11-egov.1",
-            "spring-batch.version": "5.2.6",
+            "spring-framework.version": "6.2.19-egov.2",
+            "spring-security.version": "6.5.11-egov.2",
+            "spring-batch.version": "5.2.6-egov.2",
             "spring-data-bom.version": "2025.0.13",
-            "spring-integration.version": "6.5.10-egov.1",
+            "spring-integration.version": "6.5.10-egov.2",
             "micrometer.version": "1.15.12",
+            "micrometer.egov.version": "1.15.12-egov.2",
+            "micrometer-tracing.version": "1.5.12",
+            "micrometer.tracing.egov.version": "1.5.12-egov.2",
             "reactor-bom.version": "2024.0.18",
+            "reactor-netty.version": "1.2.18",
             "netty.version": "4.1.138.Final",
-            "jackson-bom.version": "2.22.3",
+            "jackson-bom.version": "2.21.8",
             "hibernate.version": "6.6.58.Final",
             "log4j2.version": "2.26.1",
             "slf4j.version": "2.0.20",
             "lombok.version": "1.18.48",
             "aspectj.version": "1.9.25.1",
-            "junit-jupiter.version": "6.1.3",
+            "junit-jupiter.version": "5.12.2",
             "mockito.version": "5.24.0",
             "commons-codec.version": "1.22.1",
             "commons-dbcp2.version": "2.14.0",
@@ -862,6 +892,8 @@
             "lettuce.version": "6.8.2.RELEASE",
             "r2dbc-h2.version": "1.1.0.RELEASE",
             "mysql.version": "26.7.0",
+            "mongodb.version": "5.13.0",
+            "tomcat.version": "10.1.61",
             "maven-compiler-plugin.version": "3.16.0",
             "maven-surefire-plugin.version": "3.6.0",
             "maven-javadoc-plugin.version": "3.12.0",
@@ -1083,7 +1115,8 @@
         "from": "5.0.2",
         "to": "5.1.0",
         "branch": "5.1.x",
-        "commit": "cd9938f5471a0f17afc8fbb234b15703f1d8f918"
+        "tag": "v5.1.0-Beta-2",
+        "commit": "617153f5854ed707b93a3783f2b95743035460b1"
       }
     },
     {
@@ -1104,7 +1137,8 @@
         "from": "5.0.2",
         "to": "5.1.0",
         "branch": "5.1.x",
-        "commit": "cd9938f5471a0f17afc8fbb234b15703f1d8f918"
+        "tag": "v5.1.0-Beta-2",
+        "commit": "617153f5854ed707b93a3783f2b95743035460b1"
       }
     },
     {
@@ -1125,7 +1159,8 @@
         "from": "5.0.2",
         "to": "5.1.0",
         "branch": "5.1.x",
-        "commit": "cd9938f5471a0f17afc8fbb234b15703f1d8f918"
+        "tag": "v5.1.0-Beta-2",
+        "commit": "617153f5854ed707b93a3783f2b95743035460b1"
       }
     },
     {
@@ -1147,27 +1182,29 @@
         "from": "5.0.2",
         "to": "5.1.0",
         "branch": "5.1.x",
-        "commit": "cd9938f5471a0f17afc8fbb234b15703f1d8f918"
+        "tag": "v5.1.0-Beta-2",
+        "commit": "617153f5854ed707b93a3783f2b95743035460b1"
       }
     },
     {
-      "id": "r2dbc-not-in-bom",
+      "id": "r2dbc-repository-constructor",
       "since": "5.1.0",
       "kind": "api",
       "classes": [
         "org.egovframe.rte.psl.reactive.r2dbc.repository.EgovR2dbcRepository"
       ],
-      "summary": "psl-reactive-r2dbc 가 5.1.0 BOM 관리에서 빠짐",
-      "summary_en": "psl-reactive-r2dbc dropped from the 5.1.0 BOM",
-      "reason": "egovframe-rte-psl-reactive-r2dbc 5.1.0 jar 는 저장소에 있지만 parent 가 import 하는 egovframe-rte-root 5.1.0 의 dependencyManagement 에는 없다. 5.1.0 parent 아래에서 버전 없이 선언하면 빌드가 실패하므로 <version>${egovframe.rte.version}</version> 을 명시한다. EgovR2dbcRepository 에 (DatabaseClient, R2dbcDialect, R2dbcConverter) 생성자가 추가됐다.",
-      "reason_en": "The egovframe-rte-psl-reactive-r2dbc 5.1.0 jar is in the repository but is not in the dependencyManagement of egovframe-rte-root 5.1.0, which the parent imports. Declaring it without a version under the 5.1.0 parent fails the build, so set <version>${egovframe.rte.version}</version> explicitly. EgovR2dbcRepository gained a (DatabaseClient, R2dbcDialect, R2dbcConverter) constructor.",
+      "summary": "EgovR2dbcRepository 에 DatabaseClient 생성자 추가(psl-reactive-r2dbc 는 재배포본 BOM 에 다시 들어옴)",
+      "summary_en": "EgovR2dbcRepository gained a DatabaseClient constructor (psl-reactive-r2dbc is back in the redeployed BOM)",
+      "reason": "EgovR2dbcRepository 에 (DatabaseClient, R2dbcDialect, R2dbcConverter) 생성자가 추가됐다 — 기존 (ConnectionFactory) 생성자는 그대로다. 11-10 조사 때의 egovframe-rte-root 5.1.0 에는 psl-reactive-r2dbc 관리가 없어 버전 명시를 안내했지만, Beta 2 로 다시 배포된 BOM(2026-11-16)에는 다시 들어와 버전 없이 선언해도 된다. 그 사이 버전을 명시해 둔 프로젝트는 그대로 두어도 같다.",
+      "reason_en": "EgovR2dbcRepository gained a (DatabaseClient, R2dbcDialect, R2dbcConverter) constructor; the existing (ConnectionFactory) constructor is unchanged. The egovframe-rte-root 5.1.0 surveyed on 11-10 did not manage psl-reactive-r2dbc, so an explicit version was advised, but the BOM redeployed as Beta 2 (2026-11-16) manages it again and it can be declared without a version. Projects that pinned the version meanwhile are unaffected.",
       "action": "manual",
       "evidence": {
         "kind": "maven-sources",
         "from": "5.0.2",
         "to": "5.1.0",
         "branch": "5.1.x",
-        "commit": "cd9938f5471a0f17afc8fbb234b15703f1d8f918"
+        "tag": "v5.1.0-Beta-2",
+        "commit": "617153f5854ed707b93a3783f2b95743035460b1"
       }
     },
     {
@@ -1194,7 +1231,8 @@
         "from": "5.0.2",
         "to": "5.1.0",
         "branch": "5.1.x",
-        "commit": "cd9938f5471a0f17afc8fbb234b15703f1d8f918"
+        "tag": "v5.1.0-Beta-2",
+        "commit": "617153f5854ed707b93a3783f2b95743035460b1"
       }
     }
   ],

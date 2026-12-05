@@ -86,13 +86,15 @@ try {
     // v1.18: 브랜치 근거
     let branch = null, branchChanged = null, branchAll = null;
     if (ms.branch) {
-      const ref = git(runtimeDir, ["rev-parse", "--verify", "-q", `origin/${ms.branch}`]).trim() || git(runtimeDir, ["rev-parse", "--verify", "-q", ms.branch]).trim();
-      if (!ref) throw new Error(`브랜치 ${ms.branch} 가 ${REPO} 클론에 없습니다`);
+      // v1.28: tag(프리릴리스 태그, 예: v5.1.0-Beta-2)가 있으면 브랜치 끝이 아니라 그 태그의 커밋을 근거로 삼는다 — 브랜치는 움직이지만 태그는 고정 지점이다
+      const tryRef = (r) => { try { return git(runtimeDir, ["rev-parse", "--verify", "-q", `${r}^{commit}`]).trim(); } catch { return ""; } };
+      const ref = ms.tag ? tryRef(`refs/tags/${ms.tag}`) : tryRef(`origin/${ms.branch}`) || tryRef(ms.branch);
+      if (!ref) throw new Error(ms.tag ? `태그 ${ms.tag} 가 ${REPO} 클론에 없습니다` : `브랜치 ${ms.branch} 가 ${REPO} 클론에 없습니다`);
       branchChanged = new Set(git(runtimeDir, ["diff", "--name-only", `v${prev}-Final`, ref, "--", "*src/main/java/*"]).split("\n").filter(Boolean).map(classOf));
       branchAll = new Set(git(runtimeDir, ["ls-tree", "-r", "--name-only", ref]).split("\n").filter((f) => f.includes("/src/main/java/") && f.endsWith(".java")).map(classOf));
       const pomVersion = git(runtimeDir, ["show", `${ref}:pom.xml`]).replace(/<parent>[\s\S]*?<\/parent>/, "").match(/<version>\s*([^<\s]+)\s*<\/version>/)?.[1] ?? null;
       if (pomVersion !== ms.version) throw new Error(`브랜치 ${ms.branch} 의 pom 버전(${pomVersion})이 ${ms.version} 가 아닙니다`);
-      branch = { name: ms.branch, commit: ref, committedAt: git(runtimeDir, ["show", "-s", "--format=%cs", ref]).trim(), changed: branchChanged.size };
+      branch = { name: ms.branch, ...(ms.tag ? { tag: ms.tag, prerelease: !/-Final$/.test(ms.tag) } : {}), commit: ref, committedAt: git(runtimeDir, ["show", "-s", "--format=%cs", ref]).trim(), changed: branchChanged.size };
     }
     if (reuseMaven) {
       const old = previous?.source?.mavenSteps?.find((x) => x.version === ms.version);
@@ -176,7 +178,7 @@ try {
       if (!steps[c.since].has(cls)) throw new Error(`${c.id}: ${cls} 는 ${stepFrom} → ${c.since} 에서 바뀌지 않았습니다`);
     }
     const ms = mavenSteps.find((m) => m.version === c.since);
-    return { ...c, action: "manual", evidence: ms ? { kind: "maven-sources", from: stepFrom, to: c.since, ...(ms.branch ? { branch: ms.branch.name, commit: ms.branch.commit } : {}) } : { fromTag: `v${stepFrom}-Final`, toTag: `v${c.since}-Final` } };
+    return { ...c, action: "manual", evidence: ms ? { kind: "maven-sources", from: stepFrom, to: c.since, ...(ms.branch ? { branch: ms.branch.name, ...(ms.branch.tag ? { tag: ms.branch.tag } : {}), commit: ms.branch.commit } : {}) } : { fromTag: `v${stepFrom}-Final`, toTag: `v${c.since}-Final` } };
   });
 
   const out = {
@@ -188,7 +190,7 @@ try {
     versions, latest: effectiveLatest,
     // v1.3: 기본 목표(생성 alignParent·target 생략 시). 태그 없는 버전은 명시 target 으로만 쓴다
     recommended: mapping.recommended ?? latest,
-    ...(mavenSteps.length ? { provisional: mavenSteps.map((m) => ({ version: m.version, kind: m.kind, reason: m.reason, reason_en: m.reason_en, ...(m.branch ? { branch: m.branch.name, commit: m.branch.commit } : {}) })) } : {}),
+    ...(mavenSteps.length ? { provisional: mavenSteps.map((m) => ({ version: m.version, kind: m.kind, reason: m.reason, reason_en: m.reason_en, ...(m.branch ? { branch: m.branch.name, ...(m.branch.tag ? { tag: m.branch.tag, prerelease: m.branch.prerelease } : {}), commit: m.branch.commit } : {}) })) } : {}),
     rteVersionProperties: mapping.rteVersionProperties,
     parents,
     changes,

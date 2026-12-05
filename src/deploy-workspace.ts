@@ -57,6 +57,9 @@ function moduleConfig(abs: string): { file: string; map: Map<string, { value: st
   return out;
 }
 
+/** ${ENV:기본값} 이면 기본값, 아니면 그대로 */
+const unwrapDefault = (v: string): string => v.trim().replace(/^\$\{[\w.\-]+:(.*)\}$/, "$1");
+
 /** 값 하나의 localhost:포트 참조를 대상 호스트로. 바뀐 것이 없으면 null */
 export function rewriteLocal(value: string, ports: Map<number, HostTarget>): { value: string; hosts: string[]; unknown: number[] } | null {
   const hosts: string[] = [], unknown: number[] = [];
@@ -100,6 +103,21 @@ export function planWorkspaceDeploy(projectDir: string, opts: { appName?: string
     const p = cfg.map((c) => c.map.get("server.port")?.value).find((v) => v && /^\d+$/.test(v));
     if (p && p !== "0") { ports.set(Number(p), { host: s.name, kind: "service" }); configured.set(s.name, Number(p)); s.publish = true; }
   }
+  // v1.28: 서비스가 내장한 DB 서버(5.1.0 msa-common-components 의 ConfigServer 가 띄우는 공유 HSQLDB, hsql.port 9001) — 그 서비스를 대상으로,
+  //        바인딩 주소 기본값(127.0.0.1)은 컨테이너 밖(다른 서비스)에서 닿지 않으므로 0.0.0.0 으로 연다
+  for (const s of services) {
+    for (const c of moduleConfig(path.join(root, s.module.dir))) for (const [key, { value }] of c.map) {
+      const m = key.match(/^(hsql|hsqldb|h2)(\.server)?\.port$/i);
+      const port = Number(unwrapDefault(value));
+      if (!m || !port || ports.has(port)) continue;
+      const prefix = key.replace(/\.port$/i, "");
+      if (/^(false|no|off)$/i.test(unwrapDefault(c.map.get(`${prefix}.enabled`)?.value ?? "true"))) continue;
+      ports.set(port, { host: s.name, kind: "service" });
+      const addr = c.map.get(`${prefix}.address`);
+      if (addr && /^(localhost|127\.0\.0\.1)$/.test(unwrapDefault(addr.value))) s.env.push({ name: springEnvName(`${prefix}.address`), value: "0.0.0.0", secret: false });
+      notes.push(L(`${s.name} 가 내장 DB 서버(${key}=${port})를 띄웁니다 — 다른 서비스의 localhost:${port} 참조를 ${s.name} 로 바꾸고, DB 컨테이너는 따로 두지 않습니다.`, `${s.name} runs an embedded DB server (${key}=${port}) — localhost:${port} references in other services point to ${s.name}, and no separate DB container is added.`));
+    }
+  }
   for (const [type, db] of Object.entries(rules.databases)) if (!ports.has(db.port)) ports.set(db.port, { host: "db", kind: "db" });
   for (const [name, inf] of Object.entries(rules.infra ?? {})) if (!ports.has(inf.port)) ports.set(inf.port, { host: name, kind: "infra" });
 
@@ -124,8 +142,9 @@ export function planWorkspaceDeploy(projectDir: string, opts: { appName?: string
         continue;
       }
       // host 만 따로 적은 키(spring.rabbitmq.host: localhost + port: 5672)
-      if (/(^|\.)host$/.test(key) && /^(localhost|127\.0\.0\.1)$/.test(value)) {
-        const port = Number(map.get(key.replace(/host$/, "port"))?.value);
+      // v1.28: 자리표시자 기본값도(5.1.0: host: ${RABBITMQ_HOST:localhost}, port: ${RABBITMQ_PORT:5672})
+      if (/(^|\.)host$/.test(key) && /^(localhost|127\.0\.0\.1)$/.test(unwrapDefault(value))) {
+        const port = Number(unwrapDefault(map.get(key.replace(/host$/, "port"))?.value ?? ""));
         const t = ports.get(port);
         if (!t) { unresolved.push({ service: svc?.name ?? "config-repo", key, value: `${value}${port ? `:${port}` : ""}` }); continue; }
         if (t.kind !== "service") used.add(t.host);
@@ -195,12 +214,21 @@ export function planWorkspaceDeploy(projectDir: string, opts: { appName?: string
     if (!used.has(name)) continue;
     const env: Record<string, string> = {};
     if (inf.env && inf.user) { env[inf.env.user] = inf.user; env[inf.env.password] = `\${${name.toUpperCase()}_PASSWORD:-CHANGE_ME}`; }
-    infra.push({ name, kind: "infra", image: inf.image, port: inf.port, env, command: [], healthcheck: inf.healthcheck, volumes: [] });
+    let command: string[] = [], healthcheck = inf.healthcheck;
+    // v1.28: Redis 비밀번호를 쓰는 서비스(5.1.0 EgovLogin: spring.data.redis.password) — 인증 없는 Redis 에 AUTH 를 보내면 연결이 실패하므로 같은 비밀번호로 띄운다
+    const redisPw = name === "redis" ? services.filter((s) => s.refs.some((r) => r.to === name) && moduleConfig(path.join(root, s.module.dir)).some((c) => [...c.map.keys()].some((k) => /redis\.password$/.test(k)))) : [];
+    if (redisPw.length) {
+      env.REDIS_PASSWORD = "${REDIS_PASSWORD:-CHANGE_ME}";
+      command = ["sh", "-c", 'exec redis-server --requirepass "$$REDIS_PASSWORD"'];
+      healthcheck = 'redis-cli -a "$$REDIS_PASSWORD" --no-auth-warning ping';
+      for (const s of redisPw) s.env.push({ name: "SPRING_DATA_REDIS_PASSWORD", value: "${REDIS_PASSWORD:-CHANGE_ME}", secret: true });
+    }
+    infra.push({ name, kind: "infra", image: inf.image, port: inf.port, env, command, healthcheck, volumes: [] });
     if (inf.user) for (const s of services) if (s.refs.some((r) => r.to === name)) {
       // 브로커 계정: guest 는 원격 접속 불가 → 만든 계정으로
       if (name === "rabbitmq") s.env.push({ name: "SPRING_RABBITMQ_USERNAME", value: inf.user, secret: false }, { name: "SPRING_RABBITMQ_PASSWORD", value: `\${RABBITMQ_PASSWORD:-CHANGE_ME}`, secret: true });
     }
-    notes.push(`${name}: ${tr(inf, "note")}`);
+    notes.push(redisPw.length ? L(`redis: 서비스(${redisPw.map((x) => x.name).join("·")})가 Redis 비밀번호를 쓰므로 같은 비밀번호(.env 의 REDIS_PASSWORD)로 띄웁니다 — 인증 없는 Redis 에 AUTH 를 보내면 연결이 실패합니다`, `redis: services (${redisPw.map((x) => x.name).join(", ")}) use a Redis password, so Redis starts with the same password (REDIS_PASSWORD in .env) — sending AUTH to a Redis without a password fails the connection`) : `${name}: ${tr(inf, "note")}`);
   }
   for (const s of services) for (const r of s.refs) { const t = [...ports.values()].find((x) => x.host === r.to || r.to.includes(`${x.host}:`) || r.to.includes(`//${x.host}`)); if (t && t.kind !== "service" && !s.dependsOn.includes(t.host)) s.dependsOn.push(t.host); }
   if (configServer) for (const s of services) if (s !== configServer && (s.configRepo === undefined) && s.refs.some((r) => r.to.includes(configServer.name)) && !s.dependsOn.includes(configServer.name)) s.dependsOn.push(configServer.name);
