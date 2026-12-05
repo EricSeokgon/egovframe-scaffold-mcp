@@ -30,7 +30,9 @@ try {
   const qs = [...bom.components.map((c) => ({ package: { name: `${c.group}:${c.name}`, ecosystem: "Maven" }, version: c.version })), ...extra.map(([name, version]) => ({ package: { name, ecosystem: "Maven" }, version }))];
   const { index } = m.buildOsvIndex(readFileSync(path.join(out, osvFile.path)));
   const local = m.queryOsvIndex(index, qs);
-  const online = await (await realFetch("https://api.osv.dev/v1/querybatch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ queries: qs }) })).json();
+  // api.osv.dev 호출은 CI 에서 가끔 연결 단계에서 끊긴다("fetch failed", 2026-12-05) — 일시 오류로 테스트 전체가 깨지지 않게 세 번까지 다시 시도한다
+  const fetchRetry = async (url, init) => { let last; for (let i = 0; i < 3; i++) { try { const r = await realFetch(url, init); if (r.ok) return r; last = new Error(`${url}: HTTP ${r.status}`); } catch (e) { last = e; } await new Promise((res) => setTimeout(res, 3000 * (i + 1))); } throw last; };
+  const online = await (await fetchRetry("https://api.osv.dev/v1/querybatch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ queries: qs }) })).json();
   const diffs = qs.map((q, i) => [`${q.package.name}@${q.version}`, (local.results[i].vulns ?? []).map((v) => v.id).sort().join(), (online.results[i].vulns ?? []).map((v) => v.id).sort().join()]).filter(([, a, b]) => a !== b);
   for (const d of diffs) console.log("diff:", JSON.stringify(d));
   const ids = (r) => r.results.reduce((s, x) => s + (x.vulns?.length ?? 0), 0);
