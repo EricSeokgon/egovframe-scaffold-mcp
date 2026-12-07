@@ -41,6 +41,10 @@ try {
   const failed = r.steps.filter((s) => !s.ok);
   assert(failed.length === 0, `단계 4개 성공 (${failed.map((s) => `${s.step}: ${s.error}`).join(" / ") || "모두 통과"}, ${Math.round((Date.now() - t0) / 1000)}초)`);
   assert(r.original.unchanged && fingerprintTree(tree).sha256 === fp.sha256 && r.workspace.path === null, "원본 트리 불변·사본 정리");
+  // v1.29: 조치 전후 비교 — 재조립·전환 적용을 마친 사본과 원본의 점검 결과(지문 집합)
+  const ck = r.checks;
+  console.log(`info: 조치 전후 비교(${ck?.durationMs}ms): ${(ck?.checks ?? []).map((c) => `${c.check} ${c.before}→${c.after} 닫힘 ${c.resolved}·새로 ${c.new}${c.error ? ` 오류 ${c.error}` : ""}`).join(" · ")}`);
+  assert(ck && ck.checks.length === 5 && ck.checks.every((c) => !c.error) && ck.totals.before > 0 && ck.totals.resolved > 0 && ck.durationMs < 120_000, `리허설 checks: 닫히는 항목 ${ck?.totals.resolved}건(높음 ${ck?.totals.resolvedHigh}) · 새로 생기는 항목 ${ck?.totals.new}건 — 전체 ${ck?.totals.before} → ${ck?.totals.after}`);
   assert(r.reassemble?.origin === E.origin && within(r.reassemble.actions.replace, E.reassembleReplace, R.tolerance.pct) && within(r.reassemble.actions.add, E.reassembleAdd, R.tolerance.pct) && within(r.reassemble.actions.delete, E.reassembleDelete, R.tolerance.pct), `재조립: 원본 ${r.reassemble?.origin} · 교체 ${r.reassemble?.actions.replace} · 추가 ${r.reassemble?.actions.add} · 삭제 ${r.reassemble?.actions.delete}`);
   assert(within(r.migrate?.applied.items ?? -1, E.migrateApplied, R.tolerance.pct), `전환 적용 자동 ${r.migrate?.applied.items}건 ≈ ${E.migrateApplied}`);
   const A = r.afterAutomation?.analysis, B = r.afterPomAlignment?.analysis;

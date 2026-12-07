@@ -645,7 +645,10 @@ generate_egovframe_report(projectDir="/work/legacy-app", sections=["assessment"]
 - `database` — 지정 시 컴포넌트별 DDL·DML 을 `scripts/egovframe-components/<db>/` 에 함께 생성
 - `dryRun` — `true`(기본) 분류·계획만(파일 내용을 내려받지 않음) | `false` 적용, `verify` — 적용 뒤 compile 해 오류를 작업 목록 파일에 붙임
 - `reapply` — `true` 면 사용자 수정 파일을 원본(원본 태그)·현재·목표(v5.0.7) 3-way 로 `git merge-file` 병합해 **충돌 없는 파일만** 합친 결과로 씁니다(기본 `false`: 목표본 + 패치). 충돌 파일은 표식 없이 목표본을 두고 작업 목록에 충돌 hunk 수·패치 경로를 적습니다. 설정·메시지·웹 자산도 텍스트면 같은 병합(이진은 사용자본 유지). `verify=true` 와 함께면 합친 파일에서 compile 오류가 난 것만 목표본으로 되돌립니다
+- `compareChecks`(v1.29) — `true` 면 **이 재조립으로 닫히는·새로 생기는 점검 항목**을 `impact` 로 냅니다(보안약점·접근 통제·개인정보·운영·정합성, v1.26 의 지문 집합 비교). `dryRun` 이면 프로젝트를 `EGOVFRAME_CACHE_DIR/impact/` 사본으로 복사해 거기에 재조립을 적용해 잰 예상이고(원본 불변, 목표 파일을 내려받음, 사본은 삭제), 적용이면 전후 비교입니다. 조치 뒤에도 남는 항목은 이유별로 셉니다 — `remains-in-target`(목표 태그에도 있음) · `user-modified`(사용자가 고친 파일·그대로 둔 설정·자산) · `out-of-scope`(프로젝트 자체 코드·`src/test`·pom 등 재조립 범위 밖). `upgrade_egovframe_project` 에도 같은 파라미터가 있습니다.
 - `format` — `markdown`(기본) | `json`(`outputSchema`)
+
+**조치 전후 비교(v1.29)** — "올리면 무엇이 닫히는가"를 승인 자료로 낼 수 있습니다. 실측(공식 공통컴포넌트 v5.0.6 전체 → v5.0.7, `test:compare-live`): 닫히는 항목 158건(높음 28 — 접근 통제 105·정합성 46·보안약점 6·운영 1), 새로 생기는 항목 40건(접근 통제 39 — 검증이 들어가며 종류가 바뀐 재분류 포함), 미리보기 17초. v5.0.7 에서 사라진 보안약점 169건(195 → 38, 새로 생긴 12건 포함) 가운데 163건은 `src/test` 의 디버그 코드라 재조립 범위 밖으로 셉니다 — 두 태그의 결과를 단순히 빼면 재조립으로 닫히는 것처럼 보이는 수치입니다. 미리보기 수치는 두 태그 트리를 따로 점검해 범위 안에서 독립 계산한 지문 집합 차와 같고, 실제 적용 결과와도 같습니다.
 
 파일마다 판정은 목표와 같음(유지)·원본 그대로(교체)·사용자 수정(소스는 교체 + 원본 대비 패치 보존, 메시지·설정 조각·웹 자산은 사용자본 유지 + 목표본 참고 저장)·5.x 신규(추가)·5.x 에서 제거(백업 후 삭제, 사용자 수정이면 패치도)·원본 미확인(백업 후 교체)·사용자 추가(유지)입니다. 백업·패치·`reassemble-plan.json` 은 `migration-backup/<시각>-reassemble-*/` 에, 매니페스트는 `.egovframe-components.json` 에 남습니다. 원본 태그 비교에는 git 이 필요하고, blob 없는 bare 미러를 `EGOVFRAME_CACHE_DIR`(기본 `~/.cache/egovframe-scaffold-mcp`)에 태그당 수백 KB 로 캐시합니다. `reapply` 를 켜지 않으면 사용자 패치를 자동으로 다시 적용하지 않습니다(fuzz 적용 대신 v1.12 의 3-way 병합만 — 충돌이면 손대지 않음).
 
@@ -656,6 +659,7 @@ generate_egovframe_report(projectDir="/work/legacy-app", sections=["assessment"]
 - `projectDir` — 대상 프로젝트(읽기만 함, 허용 root 적용)
 - `steps` — 기본 `["reassemble","migrate","verify","align-pom"]`(순서 고정, 일부만 고를 수 있음)
 - `components`·`sourceTag`·`reapply` — 재조립 단계에 그대로 전달(`reapply=true` 면 사본에서 재적용까지 해 보고 자동 N·충돌 M 을 수치로)
+- `compareChecks`(v1.29, 기본 `true`) — 재조립·전환 적용을 마친 사본과 원본을 정적 점검 5종으로 견줘 `checks { durationMs, checks[{ check, before, after, resolved, new, resolvedHigh, newHigh, resolvedItems, newItems }], totals }` 를 냅니다(공식 공통컴포넌트 v4.3.2 전체 → 재조립·전환: 921 → 573건, 닫힘 460·새로 생김 112, 점검 9초). 한 점검이 실패하면 그 점검만 `error` 로 남기고 리허설 결과는 그대로입니다. 평가서의 리허설 실측 줄에 "권고대로 하면 닫히는 점검 항목 N건"으로 실립니다.
 - `keepWorkspace` — `true` 면 사본(`EGOVFRAME_CACHE_DIR/rehearsal/<이름>-*`)을 남기고 경로를 돌려줌(기본: 끝나면 삭제), `timeoutMs` — 컴파일 1회(기본 900000), `topN` — 작업 목록 수
 
 사본은 빌드 산출물·VCS·백업 디렉터리를 빼고 만듭니다. 재조립을 전환 적용보다 먼저 하는 이유는 적용이 컴포넌트 소스를 바꾸면 원본 태그 지문이 깨지기 때문입니다(공식 4.3.2 트리를 거꾸로 돌리면 v5.0.1 로 오인되고 1,489개 파일이 "사용자 수정"이 됩니다). Maven 은 `-Dmaven.compiler.fork=true` 와 `JDK_JAVAC_OPTIONS=-Xmaxerrs 100000` 으로 javac 의 오류 100개 상한 없이 셉니다. pom 맞춤은 사본에만 적용하고 패치로 돌려주므로, 검토해서 실제 pom 에 반영하면 됩니다. 실측(공식 공통컴포넌트 v4.3.2 전체): 자동 단계 후 6,003건(JDK 17)·6,335건(JDK 21) → pom 맞춤 후 1건. javac 판본마다 같은 원인을 다른 모양으로 보고하므로(JDK 17 은 없는 패키지의 import 대신 쓰는 곳마다 "cannot find symbol") 분석은 파일의 import 문·타입 선언 파일·Lombok 사용 여부로 원인을 묶습니다. pom 에 소스 인코딩이 없으면 UTF-8 로 컴파일합니다(JDK 18+ 기본값).
@@ -666,6 +670,7 @@ generate_egovframe_report(projectDir="/work/legacy-app", sections=["assessment"]
 generate_egovframe_report(projectDir, sections=["assessment"])        # 평가서: 재조립 권고·수동 항목·등급
 rehearse_egovframe_migration(projectDir)                               # 사본에서 전 과정 실측: 남는 컴파일 오류·pom 변경안(원본 불변)
 reassemble_egovframe_components(projectDir)                            # 미리보기: 원본 태그·파일별 판정
+reassemble_egovframe_components(projectDir, compareChecks=true)        # + 이 재조립으로 닫히는·새로 생기는 점검 항목(사본에서 잼, v1.29)
 reassemble_egovframe_components(projectDir, dryRun=false)              # 공통컴포넌트 v5.0.7 재조립 + 패치·작업 목록
 reassemble_egovframe_components(projectDir, dryRun=false, reapply=true, verify=true)  # + 사용자 수정 3-way 자동 재적용(충돌은 작업 목록)
 migrate_egovframe_project(projectDir, apply=true, dryRun=false)        # 나머지 좌표·패키지·Jakarta 자동 치환

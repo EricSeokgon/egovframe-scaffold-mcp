@@ -1,6 +1,6 @@
 {
-  "version": "1.28.0",
-  "base": "1.27.0",
+  "version": "1.29.0",
+  "base": "1.28.0",
   "change": "minor",
   "contract": {
     "tools": {
@@ -6555,6 +6555,37 @@
                     "at": {
                       "type": "string"
                     },
+                    "checks": {
+                      "type": "object",
+                      "required": [
+                        "after",
+                        "before",
+                        "new",
+                        "newHigh",
+                        "resolved",
+                        "resolvedHigh"
+                      ],
+                      "properties": {
+                        "after": {
+                          "type": "integer"
+                        },
+                        "before": {
+                          "type": "integer"
+                        },
+                        "new": {
+                          "type": "integer"
+                        },
+                        "newHigh": {
+                          "type": "integer"
+                        },
+                        "resolved": {
+                          "type": "integer"
+                        },
+                        "resolvedHigh": {
+                          "type": "integer"
+                        }
+                      }
+                    },
                     "origin": {
                       "type": [
                         "string",
@@ -9337,6 +9368,10 @@
             "projectDir"
           ],
           "properties": {
+            "compareChecks": {
+              "type": "boolean",
+              "default": false
+            },
             "components": {
               "type": "array",
               "items": {
@@ -9491,6 +9526,185 @@
                       "user-added",
                       "user-modified"
                     ]
+                  }
+                }
+              }
+            },
+            "impact": {
+              "type": "object",
+              "required": [
+                "checks",
+                "durationMs",
+                "mode",
+                "scopeFiles",
+                "totals"
+              ],
+              "properties": {
+                "checks": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "after",
+                      "before",
+                      "check",
+                      "new",
+                      "newHigh",
+                      "newItems",
+                      "resolved",
+                      "resolvedHigh",
+                      "resolvedItems"
+                    ],
+                    "properties": {
+                      "after": {
+                        "type": "integer"
+                      },
+                      "before": {
+                        "type": "integer"
+                      },
+                      "check": {
+                        "type": "string",
+                        "enum": [
+                          "access",
+                          "consistency",
+                          "operations",
+                          "privacy",
+                          "secure"
+                        ]
+                      },
+                      "error": {
+                        "type": "string"
+                      },
+                      "new": {
+                        "type": "integer"
+                      },
+                      "newHigh": {
+                        "type": "integer"
+                      },
+                      "newItems": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "file",
+                            "fingerprint",
+                            "line",
+                            "rule",
+                            "severity"
+                          ],
+                          "properties": {
+                            "file": {
+                              "type": "string"
+                            },
+                            "fingerprint": {
+                              "type": "string"
+                            },
+                            "line": {
+                              "type": "integer"
+                            },
+                            "rule": {
+                              "type": "string"
+                            },
+                            "severity": {
+                              "type": "string",
+                              "enum": [
+                                "high",
+                                "low",
+                                "medium"
+                              ]
+                            }
+                          }
+                        }
+                      },
+                      "resolved": {
+                        "type": "integer"
+                      },
+                      "resolvedHigh": {
+                        "type": "integer"
+                      },
+                      "resolvedItems": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "file",
+                            "fingerprint",
+                            "line",
+                            "rule",
+                            "severity"
+                          ],
+                          "properties": {
+                            "file": {
+                              "type": "string"
+                            },
+                            "fingerprint": {
+                              "type": "string"
+                            },
+                            "line": {
+                              "type": "integer"
+                            },
+                            "rule": {
+                              "type": "string"
+                            },
+                            "severity": {
+                              "type": "string",
+                              "enum": [
+                                "high",
+                                "low",
+                                "medium"
+                              ]
+                            }
+                          }
+                        }
+                      },
+                      "unresolved": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                },
+                "durationMs": {
+                  "type": "number"
+                },
+                "mode": {
+                  "type": "string",
+                  "enum": [
+                    "applied",
+                    "preview"
+                  ]
+                },
+                "scopeFiles": {
+                  "type": "integer"
+                },
+                "totals": {
+                  "type": "object",
+                  "required": [
+                    "after",
+                    "before",
+                    "new",
+                    "newHigh",
+                    "resolved",
+                    "resolvedHigh"
+                  ],
+                  "properties": {
+                    "after": {
+                      "type": "integer"
+                    },
+                    "before": {
+                      "type": "integer"
+                    },
+                    "new": {
+                      "type": "integer"
+                    },
+                    "newHigh": {
+                      "type": "integer"
+                    },
+                    "resolved": {
+                      "type": "integer"
+                    },
+                    "resolvedHigh": {
+                      "type": "integer"
+                    }
                   }
                 }
               }
@@ -9750,6 +9964,10 @@
             "projectDir"
           ],
           "properties": {
+            "compareChecks": {
+              "type": "boolean",
+              "default": true
+            },
             "components": {
               "type": "array",
               "items": {
@@ -10234,6 +10452,173 @@
                   "type": "null"
                 }
               ]
+            },
+            "checks": {
+              "type": "object",
+              "required": [
+                "checks",
+                "durationMs",
+                "totals"
+              ],
+              "properties": {
+                "checks": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "after",
+                      "before",
+                      "check",
+                      "new",
+                      "newHigh",
+                      "newItems",
+                      "resolved",
+                      "resolvedHigh",
+                      "resolvedItems"
+                    ],
+                    "properties": {
+                      "after": {
+                        "type": "integer"
+                      },
+                      "before": {
+                        "type": "integer"
+                      },
+                      "check": {
+                        "type": "string",
+                        "enum": [
+                          "access",
+                          "consistency",
+                          "operations",
+                          "privacy",
+                          "secure"
+                        ]
+                      },
+                      "error": {
+                        "type": "string"
+                      },
+                      "new": {
+                        "type": "integer"
+                      },
+                      "newHigh": {
+                        "type": "integer"
+                      },
+                      "newItems": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "file",
+                            "fingerprint",
+                            "line",
+                            "rule",
+                            "severity"
+                          ],
+                          "properties": {
+                            "file": {
+                              "type": "string"
+                            },
+                            "fingerprint": {
+                              "type": "string"
+                            },
+                            "line": {
+                              "type": "integer"
+                            },
+                            "rule": {
+                              "type": "string"
+                            },
+                            "severity": {
+                              "type": "string",
+                              "enum": [
+                                "high",
+                                "low",
+                                "medium"
+                              ]
+                            }
+                          }
+                        }
+                      },
+                      "resolved": {
+                        "type": "integer"
+                      },
+                      "resolvedHigh": {
+                        "type": "integer"
+                      },
+                      "resolvedItems": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "file",
+                            "fingerprint",
+                            "line",
+                            "rule",
+                            "severity"
+                          ],
+                          "properties": {
+                            "file": {
+                              "type": "string"
+                            },
+                            "fingerprint": {
+                              "type": "string"
+                            },
+                            "line": {
+                              "type": "integer"
+                            },
+                            "rule": {
+                              "type": "string"
+                            },
+                            "severity": {
+                              "type": "string",
+                              "enum": [
+                                "high",
+                                "low",
+                                "medium"
+                              ]
+                            }
+                          }
+                        }
+                      },
+                      "unresolved": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                },
+                "durationMs": {
+                  "type": "number"
+                },
+                "totals": {
+                  "type": "object",
+                  "required": [
+                    "after",
+                    "before",
+                    "new",
+                    "newHigh",
+                    "resolved",
+                    "resolvedHigh"
+                  ],
+                  "properties": {
+                    "after": {
+                      "type": "integer"
+                    },
+                    "before": {
+                      "type": "integer"
+                    },
+                    "new": {
+                      "type": "integer"
+                    },
+                    "newHigh": {
+                      "type": "integer"
+                    },
+                    "resolved": {
+                      "type": "integer"
+                    },
+                    "resolvedHigh": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
             },
             "migrate": {
               "type": "object",
@@ -11091,6 +11476,10 @@
             "projectDir"
           ],
           "properties": {
+            "compareChecks": {
+              "type": "boolean",
+              "default": false
+            },
             "components": {
               "type": "array",
               "items": {

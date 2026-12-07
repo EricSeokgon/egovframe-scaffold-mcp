@@ -10,6 +10,8 @@ import { MANIFEST_FILE, readManifest } from "./manifest.js";
 import { downloadComponentsZip, resolveTrackedFile } from "./components.js";
 import { emptyReapply, mergeThreeWay, tallyReapply, type ReapplySummary } from "./reapply.js";
 import { detectBuildToolAt, runBuild, type Runner } from "./build-runner.js";
+import { L } from "./lang.js";
+import { appliedImpact, previewImpact, snapshotChecks, type CheckSnapshot, type ImpactFile, type CheckImpact } from "./check-compare.js";
 
 export type UpgradeClass = "unchanged" | "update" | "conflict" | "user-modified" | "added" | "removed";
 
@@ -42,6 +44,8 @@ export interface UpgradeResult {
   base?: { tag: string | null; commit: string | null };
   reapply?: ReapplySummary;
   verify?: { ran: boolean; success: boolean | null; command?: string; durationMs?: number; errors: number; reason?: string };
+  /** v1.29: compareChecks=true — 조치 전후 점검 비교 */
+  impact?: CheckImpact;
   notes: string[];
 }
 
@@ -63,9 +67,32 @@ export interface UpgradeOptions {
   archiveData?: Buffer;
   /** v1.12: 기준(설치 때 태그) zip 을 대체하는 테스트 전용 입력 — reapply 의 원본 */
   baseArchiveData?: Buffer;
+  /** v1.29: 이 업그레이드로 닫히는·새로 생기는 점검 항목을 낸다(기본 false). dryRun 이면 프로젝트 사본에 적용해 잰 예상(원본 불변), 적용이면 전후 비교 */
+  compareChecks?: boolean;
 }
 
+/** 업그레이드 항목 → 영향 범위(사용자 수정·충돌로 upstream 본이 들어가지 않은 파일은 kept) */
+const impactFiles = (r: UpgradeResult): ImpactFile[] => r.items.filter((i) => i.cls !== "unchanged").map((i) => ({ path: i.relPath, kept: i.cls === "user-modified" || i.cls === "conflict" }));
+
 export async function upgradeProject(opts: UpgradeOptions): Promise<UpgradeResult> {
+  if (!opts.compareChecks) return upgradeCore(opts);
+  const note = (r: UpgradeResult, e: unknown) => r.notes.push(L(`조치 전후 비교를 하지 못했습니다: ${e instanceof Error ? e.message : String(e)}`, `Before/after comparison failed: ${e instanceof Error ? e.message : String(e)}`));
+  if (opts.dryRun !== false) {
+    const r = await upgradeCore(opts);
+    if (r.summary.update + r.summary.added + (opts.force || opts.reapply ? r.summary.conflict : 0) === 0) return r;
+    try { r.impact = await previewImpact(r.projectDir, async (copy) => impactFiles(await upgradeCore({ ...opts, projectDir: copy, dryRun: false, verify: false, faultInjection: undefined }))); }
+    catch (e) { note(r, e); }
+    return r;
+  }
+  const t0 = Date.now();
+  let before: CheckSnapshot[] | null = null;
+  try { before = await snapshotChecks(path.resolve(opts.projectDir)); } catch { /* 비교 없이 본 작업은 그대로 */ }
+  const r = await upgradeCore(opts);
+  if (before) { try { r.impact = await appliedImpact(r.projectDir, before, impactFiles(r), t0); } catch (e) { note(r, e); } }
+  return r;
+}
+
+async function upgradeCore(opts: UpgradeOptions): Promise<UpgradeResult> {
   const projectDir = path.resolve(opts.projectDir);
   const dryRun = opts.dryRun !== false;
   const force = opts.force === true;

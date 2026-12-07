@@ -181,6 +181,8 @@ jobs:
         run: npm run test:consistency-live
       - name: Check baselines (common components v5.0.6 results as baseline for v5.0.7 - new and resolved counts match an independent set difference, line shifts keep fingerprints, generated gate commands fail only on a new handler)
         run: npm run test:baseline-live
+      - name: Before/after comparison (reassemble common components v5.0.6 to v5.0.7 - preview on a copy matches an independent fingerprint set difference inside the reassembly scope, user-modified files stay, applied result equals the preview)
+        run: npm run test:compare-live
       - name: Prepare and load the common-component DB (MySQL 8.4 and PostgreSQL 16 in Docker, Korean round trip, upstream #1386/#1387)
         run: npm run test:database-live
       - name: Fix vulnerable dependencies (official templates 0 fixes, msa-common-components advisories halved, compile)

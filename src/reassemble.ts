@@ -18,7 +18,9 @@ import { MANIFEST_FILE, readManifest, type Manifest } from "./manifest.js";
 import { migrateProject, type SourceEra } from "./migrate.js";
 import { runBuild, type BuildError, type Runner } from "./build-runner.js";
 import { isAbortError, stepper, subProgress, throwIfAborted, type Progress } from "./progress.js";
+import { L } from "./lang.js";
 import { emptyReapply, mergeThreeWay, tallyReapply, type ReapplySummary } from "./reapply.js";
+import { appliedImpact, previewImpact, renderImpactLines, snapshotChecks, type CheckSnapshot, type ImpactFile, type CheckImpact } from "./check-compare.js";
 
 export type ReassembleState =
   | "identical" // 현재 = 목표 → 그대로
@@ -78,6 +80,8 @@ export interface ReassembleOptions {
   faultInjection?: "after-files";
   /** v1.2: 진행 알림·취소(signal). 단계 경계에서 취소를 확인하고, 적용 중 취소되면 transaction 을 롤백한 뒤 AbortError 를 던진다 */
   progress?: Progress;
+  /** v1.29: 이 재조립으로 닫히는·새로 생기는 점검 항목을 낸다(기본 false). dryRun 이면 프로젝트 사본에 적용해 잰 예상(원본 불변, 목표 파일을 받음), 적용이면 전후 비교 */
+  compareChecks?: boolean;
 }
 export interface ReassembleResult {
   projectDir: string;
@@ -97,6 +101,8 @@ export interface ReassembleResult {
   verify?: { ran: boolean; success: boolean | null; command?: string; durationMs?: number; errors: number; inReassembled: number; reason?: string };
   /** v1.12: reapply=true 의 결과 */
   reapply?: ReapplySummary;
+  /** v1.29: compareChecks=true — 조치 전후 점검 비교 */
+  impact?: CheckImpact;
   notes: string[];
 }
 
@@ -153,7 +159,28 @@ export async function unifiedPatch(rel: string, before: Buffer, after: Buffer): 
 }
 
 /** 재조립 계획(및 적용). */
+/** 재조립 계획의 파일 → 영향 범위(사용자가 고친 파일·그대로 둔 설정·자산은 kept — 남은 항목의 이유를 "사용자 수정"으로) */
+const impactFiles = (r: ReassembleResult): ImpactFile[] => r.files.filter((f) => f.state !== "identical" && f.state !== "user-added").map((f) => ({ path: f.path, kept: f.state === "user-modified" || f.state === "unverified" || f.action === "keep" || f.action === "keep-reference" }));
+
 export async function reassembleComponents(opts: ReassembleOptions): Promise<ReassembleResult> {
+  if (!opts.compareChecks) return reassembleCore(opts);
+  const note = (r: ReassembleResult, e: unknown) => r.notes.push(L(`조치 전후 비교를 하지 못했습니다: ${e instanceof Error ? e.message : String(e)}`, `Before/after comparison failed: ${e instanceof Error ? e.message : String(e)}`));
+  if (opts.dryRun !== false) {
+    const r = await reassembleCore(opts);
+    if (r.actions.replace + r.actions.add + r.actions.delete === 0) return r;
+    try { r.impact = await previewImpact(r.projectDir, async (copy) => impactFiles(await reassembleCore({ ...opts, projectDir: copy, dryRun: false, verify: false, progress: undefined, faultInjection: undefined }))); }
+    catch (e) { note(r, e); }
+    return r;
+  }
+  const t0 = Date.now();
+  let before: CheckSnapshot[] | null = null;
+  try { before = await snapshotChecks(path.resolve(opts.projectDir)); } catch { /* 비교 없이 본 작업은 그대로 */ }
+  const r = await reassembleCore(opts);
+  if (before) { try { r.impact = await appliedImpact(r.projectDir, before, impactFiles(r), t0); } catch (e) { note(r, e); } }
+  return r;
+}
+
+async function reassembleCore(opts: ReassembleOptions): Promise<ReassembleResult> {
   throwIfAborted(opts.progress?.signal);
   const projectDir = path.resolve(opts.projectDir);
   if (!fs.existsSync(projectDir) || !fs.statSync(projectDir).isDirectory()) throw new Error(`프로젝트 디렉터리가 없습니다: ${projectDir}`);
@@ -488,6 +515,7 @@ export function renderReassembleMarkdown(r: ReassembleResult): string {
     for (const w of r.worklist.slice(0, 60)) L.push(`- [${label[w.kind]}] \`${w.path}\`${w.errors ? ` — 컴파일 오류 ${w.errors}건` : ""}${w.patch ? ` — 패치 \`${w.patch}\`` : ""}`);
     if (r.worklist.length > 60) L.push(`- … 외 ${r.worklist.length - 60}건(format=json 또는 reassemble-plan.json)`);
   }
+  if (r.impact) L.push(``, ...renderImpactLines(r.impact));
   L.push(``, `---`, r.dryRun ? `미리보기입니다. dryRun=false 로 적용하면 모든 변경이 하나의 transaction 으로 반영되고 매니페스트가 생겨 upgrade_egovframe_project·validate_egovframe_project 를 쓸 수 있습니다.` : `다음: migrate_egovframe_project(apply=true) 로 나머지 자동 항목을 치환하고, verify=true 로 컴파일 오류와 작업 목록을 확인하세요.`);
   return L.join("\n");
 }
