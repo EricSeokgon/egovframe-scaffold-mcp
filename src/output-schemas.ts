@@ -242,7 +242,7 @@ export const AssessmentOutput = loose({
   // v1.25: 화면–쿼리–DB 정합성 건수
   consistency: loose({ errors: z.number().int(), warnings: z.number().int(), countPairs: z.number().int(), byKind: z.record(z.string(), z.number().int()), error: z.string().optional() }).optional(),
   mapper: loose({ errors: z.number().int(), warnings: z.number().int(), missing: z.number().int(), variantGaps: z.number().int(), namespaces: z.number().int(), statements: z.number().int(), byKind: z.record(z.string(), z.number().int()), error: z.string().optional() }).optional(),
-  rehearsal: loose({ at: z.string(), afterAutomation: z.number().int().nullable(), afterPomAlignment: z.number().int().nullable(), projectUnchanged: z.boolean(), origin: z.string().nullable(), reapply: loose({ reapplied: z.number().int(), absorbed: z.number().int(), conflicts: z.number().int() }).optional() }).optional(),
+  rehearsal: loose({ at: z.string(), afterAutomation: z.number().int().nullable(), afterPomAlignment: z.number().int().nullable(), projectUnchanged: z.boolean(), origin: z.string().nullable(), reapply: loose({ reapplied: z.number().int(), absorbed: z.number().int(), conflicts: z.number().int() }).optional(), checks: loose({ before: z.number().int(), after: z.number().int(), resolved: z.number().int(), new: z.number().int(), resolvedHigh: z.number().int(), newHigh: z.number().int() }).optional() }).optional(),
   notes: z.array(z.string()),
 });
 export const ReportOutput = loose({
@@ -258,8 +258,18 @@ export const ReportOutput = loose({
 });
 
 // v0.38: reassemble_egovframe_components
+// v1.29: 조치 전후 비교(리허설 checks · 재조립 impact)
+const CheckItemSchema = loose({ fingerprint: z.string(), rule: z.string(), severity: z.enum(["high", "medium", "low"]), file: z.string(), line: z.number().int() });
+const CheckDeltaSchema = loose({
+  check: z.enum(["secure", "access", "privacy", "operations", "consistency"]), before: z.number().int(), after: z.number().int(), resolved: z.number().int(), new: z.number().int(), resolvedHigh: z.number().int(), newHigh: z.number().int(),
+  resolvedItems: z.array(CheckItemSchema), newItems: z.array(CheckItemSchema), unresolved: z.record(z.string(), z.number().int()).optional(), error: z.string().optional(),
+});
+const CheckComparisonShape = { durationMs: z.number(), checks: z.array(CheckDeltaSchema), totals: loose({ before: z.number().int(), after: z.number().int(), resolved: z.number().int(), new: z.number().int(), resolvedHigh: z.number().int(), newHigh: z.number().int() }) };
+const CheckComparisonSchema = loose(CheckComparisonShape);
+const ImpactSchema = loose({ ...CheckComparisonShape, mode: z.enum(["preview", "applied"]), scopeFiles: z.number().int() });
 const ReassembleStateEnum = z.enum(["identical", "unchanged", "user-modified", "unverified", "new", "removed-unchanged", "removed-modified", "user-added"]);
 export const ReassembleOutput = loose({
+  impact: ImpactSchema.optional(),
   projectDir: z.string(),
   dryRun: z.boolean(),
   target: loose({ tag: z.string(), commit: z.string().nullable() }),
@@ -290,6 +300,7 @@ const ErrorAnalysisSchema = loose({
 });
 const RehearsalPhaseSchema = loose({ ran: z.boolean(), success: z.boolean().nullable(), command: z.string().optional(), durationMs: z.number().optional(), timedOut: z.boolean().optional(), analysis: ErrorAnalysisSchema.optional(), reason: z.string().optional(), failureKind: z.enum(["compile", "test", "repository-unavailable", "timeout", "other"]).optional(), failureHint: z.string().optional(), attempts: z.number().int().optional() });
 export const RehearseOutput = loose({
+  checks: CheckComparisonSchema.optional(),
   projectDir: z.string(),
   buildTool: z.enum(["maven", "gradle"]).nullable(),
   startedAt: z.string(),

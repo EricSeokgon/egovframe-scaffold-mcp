@@ -47,6 +47,7 @@ import { listRules, renderRuleListMarkdown, RULE_PACK_SECTIONS } from "./rule-pa
 import { summarizePortfolio, renderPortfolioMarkdown, renderPortfolioCsv } from "./portfolio.js";
 import { DEPLOY_HOST_RE, DEPLOY_IMAGE_RE, DEPLOY_IMAGE_REGISTRY_RE, generateDeploy, renderDeployMarkdown } from "./deploy.js";
 import { rehearseMigration, renderRehearsalMarkdown } from "./rehearse.js";
+import { renderImpactLines } from "./check-compare.js";
 import { prepareEgovframeOfflineBundle } from "./offline-bundle-plan.js";
 import { renderBundleMarkdown } from "./offline-bundle.js";
 import { flushProgress, progressFromExtra } from "./progress.js";
@@ -691,12 +692,13 @@ export function buildServer(opts: { lang?: "ko" | "en" } = {}): McpServer {
       dryRun: z.boolean().default(true).describe("true(기본)면 분류·계획만, false 면 적용(transaction)"),
       verify: z.boolean().default(false).describe("적용 뒤 compile 실행해 오류를 작업 목록에 연결(reapply=true 면 합친 파일에 오류가 있으면 목표본으로 되돌림)"),
       reapply: z.boolean().default(false).describe("사용자 수정 파일을 원본·현재·목표 3-way 로 합쳐 충돌 없는 것만 자동 반영(충돌은 파일에 표식을 남기지 않고 작업 목록으로)"),
+      compareChecks: z.boolean().default(false).describe("v1.29: 이 재조립으로 닫히는·새로 생기는 점검 항목(보안약점·접근 통제·개인정보·운영·정합성)을 냄 — dryRun 이면 프로젝트 사본에 적용해 잰 예상(원본 불변, 목표 파일을 내려받음), 적용이면 전후 비교"),
       timeoutMs: z.number().int().min(10_000).max(1_800_000).default(300_000).describe("verify 컴파일 타임아웃(ms)"),
       format: z.enum(["markdown", "json"]).default("markdown").describe("출력 형식"),
     }, outputSchema: OUTPUT_SCHEMAS.reassemble_egovframe_components.shape, annotations: toolAnnotations("reassemble_egovframe_components") },
     async (args, extra) => {
       enforceAllowedRoots(args);
-      const r = await reassembleComponents({ progress: progressFromExtra(extra), projectDir: args.projectDir, components: args.components, sourceTag: args.sourceTag, database: args.database, dryRun: args.dryRun, verify: args.verify, reapply: args.reapply, timeoutMs: args.timeoutMs });
+      const r = await reassembleComponents({ progress: progressFromExtra(extra), projectDir: args.projectDir, components: args.components, sourceTag: args.sourceTag, database: args.database, dryRun: args.dryRun, verify: args.verify, compareChecks: args.compareChecks, reapply: args.reapply, timeoutMs: args.timeoutMs });
       const text = args.format === "json" ? JSON.stringify(r, null, 2) : renderReassembleMarkdown(r);
       return { content: [{ type: "text", text }], structuredContent: r as unknown as Record<string, unknown> };
     },
@@ -816,13 +818,14 @@ export function buildServer(opts: { lang?: "ko" | "en" } = {}): McpServer {
       sourceTag: z.string().default("auto").describe("재조립 원본 태그(기본 auto = 식별)"),
       keepWorkspace: z.boolean().default(false).describe("true 면 사본을 지우지 않고 경로를 돌려줌"),
       reapply: z.boolean().default(false).describe("재조립 때 사용자 수정을 3-way 로 다시 적용해 봄(사본에서, 자동·충돌 수를 결과에)"),
+      compareChecks: z.boolean().default(true).describe("v1.29: 단계를 마친 사본과 원본의 정적 점검 결과를 견줘 닫히는·새로 생기는 항목을 냄(기본 true)"),
       timeoutMs: z.number().int().min(30_000).max(3_600_000).default(900_000).describe("컴파일 1회 타임아웃(ms)"),
       topN: z.number().int().min(1).max(100).default(20).describe("작업 목록 수"),
       format: z.enum(["markdown", "json"]).default("markdown").describe("응답 형식"),
     }, outputSchema: OUTPUT_SCHEMAS.rehearse_egovframe_migration.shape, annotations: toolAnnotations("rehearse_egovframe_migration") },
     async (args, extra) => {
       enforceAllowedRoots(args);
-      const r = await rehearseMigration({ progress: progressFromExtra(extra), projectDir: args.projectDir, steps: args.steps, components: args.components, sourceTag: args.sourceTag === "auto" ? undefined : args.sourceTag, keepWorkspace: args.keepWorkspace, reapply: args.reapply, timeoutMs: args.timeoutMs, topN: args.topN });
+      const r = await rehearseMigration({ progress: progressFromExtra(extra), compareChecks: args.compareChecks, projectDir: args.projectDir, steps: args.steps, components: args.components, sourceTag: args.sourceTag === "auto" ? undefined : args.sourceTag, keepWorkspace: args.keepWorkspace, reapply: args.reapply, timeoutMs: args.timeoutMs, topN: args.topN });
       const text = args.format === "json" ? JSON.stringify(r, null, 2) : renderRehearsalMarkdown(r);
       return { content: [{ type: "text", text }], structuredContent: r as unknown as Record<string, unknown> };
     },
@@ -1196,12 +1199,13 @@ export function buildServer(opts: { lang?: "ko" | "en" } = {}): McpServer {
       dryRun: z.boolean().default(true).describe("true(기본)면 계획만 미리보기, 디스크 변경 없음"),
       force: z.boolean().default(false).describe("사용자 수정 파일(충돌)도 백업 후 덮어쓸지"),
       reapply: z.boolean().default(false).describe("충돌 파일을 3-way 로 합쳐 충돌 없는 것만 자동 적용"),
+      compareChecks: z.boolean().default(false).describe("v1.29: 이 업그레이드로 닫히는·새로 생기는 점검 항목을 냄 — dryRun 이면 프로젝트 사본에 적용해 잰 예상(원본 불변), 적용이면 전후 비교"),
       verify: z.boolean().default(false).describe("적용 뒤 compile — 합친 파일에 오류가 있으면 upstream 본으로 되돌림"),
       timeoutMs: z.number().int().min(10_000).max(1_800_000).default(300_000).describe("verify 컴파일 타임아웃(ms)"),
     }, annotations: toolAnnotations("upgrade_egovframe_project") },
     async (args) => {
       enforceAllowedRoots(args);
-      const r = await upgradeProject({ projectDir: args.projectDir, components: args.components, dryRun: args.dryRun, force: args.force, reapply: args.reapply, verify: args.verify, timeoutMs: args.timeoutMs });
+      const r = await upgradeProject({ projectDir: args.projectDir, components: args.components, dryRun: args.dryRun, force: args.force, reapply: args.reapply, verify: args.verify, timeoutMs: args.timeoutMs, compareChecks: args.compareChecks });
       const s = r.summary;
       const head = r.dryRun ? `🔍 업그레이드 미리보기(dryRun): ${r.projectDir}` : `✅ 업그레이드 적용: ${r.projectDir}`;
       const lines = [
@@ -1218,6 +1222,7 @@ export function buildServer(opts: { lang?: "ko" | "en" } = {}): McpServer {
         if (r.verify) lines.push(`- 컴파일: ${r.verify.ran ? (r.verify.success ? "성공" : `실패(오류 ${r.verify.errors})`) : r.verify.reason}`);
       }
       if (r.target?.tag || r.base?.tag) lines.push(`- 기준 ${r.base?.tag ?? "?"} → 목표 ${r.target?.tag ?? "?"}`);
+      if (r.impact) lines.push(``, ...renderImpactLines(r.impact));
       for (const n of r.notes) lines.push(`- ${n}`);
       if (r.reapply?.entries.some((e) => e.status === "conflict" || e.reverted)) lines.push(``, `3-way 로 합치지 못한 파일:`, ...r.reapply.entries.filter((e) => e.status === "conflict" || e.reverted).slice(0, 20).map((e) => ` · ${e.path} — ${e.reverted ? `컴파일 오류 ${e.errors}건으로 되돌림` : `충돌 ${e.conflicts}곳`}`));
       return { content: [{ type: "text", text: lines.join("\n") }] };
