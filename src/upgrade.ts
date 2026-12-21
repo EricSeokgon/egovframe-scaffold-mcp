@@ -11,6 +11,7 @@ import { downloadComponentsZip, resolveTrackedFile } from "./components.js";
 import { emptyReapply, mergeThreeWay, tallyReapply, type ReapplySummary } from "./reapply.js";
 import { detectBuildToolAt, runBuild, type Runner } from "./build-runner.js";
 import { L } from "./lang.js";
+import { planAssemblyCompat, type AssemblyCompatibility } from "./assembly-compat.js";
 import { appliedImpact, previewImpact, snapshotChecks, type CheckSnapshot, type ImpactFile, type CheckImpact } from "./check-compare.js";
 
 export type UpgradeClass = "unchanged" | "update" | "conflict" | "user-modified" | "added" | "removed";
@@ -46,6 +47,8 @@ export interface UpgradeResult {
   verify?: { ran: boolean; success: boolean | null; command?: string; durationMs?: number; errors: number; reason?: string };
   /** v1.29: compareChecks=true — 조치 전후 점검 비교 */
   impact?: CheckImpact;
+  /** v1.30: 프로젝트 parent 에 맞춰 적용한 조립 호환 규칙 */
+  compatibility?: AssemblyCompatibility;
   notes: string[];
 }
 
@@ -117,6 +120,8 @@ async function upgradeCore(opts: UpgradeOptions): Promise<UpgradeResult> {
     throw new Error("upstream 공통컴포넌트 archive에 파일이 없습니다");
   const rootPrefix = entries[0].entryName.split("/")[0] + "/";
   const rel = (name: string) => (name.startsWith(rootPrefix) ? name.slice(rootPrefix.length) : name);
+  // v1.30: 프로젝트 parent 에 맞춘 조립 호환 규칙 — upstream 파일을 규칙대로 고친 것을 "목표"로 본다(5.0.x 에서 5.1.0 으로 올린 프로젝트는 그 파일이 갱신 대상이 된다)
+  const compat = planAssemblyCompat({ projectDir, sourceTag: catalog.source.tag, components: targetIds.map((id) => byId.get(id) ?? { id }) });
   const target = { tag: catalog.source.tag ?? null, commit: catalog.source.commit ?? null };
   const base = { tag: manifest.source.tag ?? null, commit: manifest.source.commit ?? null };
   if (!sameSource && !opts.archiveData) notes.push(`기준 ${base.tag ?? base.commit?.slice(0, 7) ?? "?"} → 목표 ${target.tag ?? target.commit?.slice(0, 7) ?? "?"} 로 갱신합니다.`);
@@ -134,7 +139,7 @@ async function upgradeCore(opts: UpgradeOptions): Promise<UpgradeResult> {
     if (c)
       for (const e of entries) {
         const r = rel(e.entryName);
-        if (r && (c.pathPrefixes.some((p) => r.startsWith(p)) || assetPaths.has(r))) upstream.set(r, e.getData());
+        if (r && (c.pathPrefixes.some((p) => r.startsWith(p)) || assetPaths.has(r))) upstream.set(r, compat.transform(r, e.getData()));
       }
     const relPaths = new Set<string>([...upstream.keys(), ...entry.files]);
     for (const r of relPaths) {
@@ -155,7 +160,9 @@ async function upgradeCore(opts: UpgradeOptions): Promise<UpgradeResult> {
 
   if (dryRun) {
     if (opts.reapply && summary.conflict) notes.push(`reapply=true — 적용 때 충돌 ${summary.conflict}개 파일을 기준·현재·목표 3-way 로 합쳐 충돌 없는 것만 자동 반영합니다.`);
-    return { projectDir, dryRun: true, force, summary, items, target, base, notes };
+    const compatibility = compat.report();
+    if (compatibility) notes.push(...compatibility.notes);
+    return { projectDir, dryRun: true, force, summary, items, target, base, ...(compatibility ? { compatibility } : {}), notes };
   }
 
   // v1.12: 충돌 파일의 3-way 병합 — 기준(설치 태그) 아카이브에서 원본을 읽는다
@@ -174,11 +181,14 @@ async function upgradeCore(opts: UpgradeOptions): Promise<UpgradeResult> {
     const want = new Set(conflictItems.map((i) => i.relPath));
     for (const e of baseEntries) { const r = e.entryName.startsWith(basePrefix) ? e.entryName.slice(basePrefix.length) : e.entryName; if (want.has(r)) baseData.set(r, e.getData()); }
     for (const it of conflictItems) {
-      const b = baseData.get(it.relPath), t = dataFor.get(it.relPath);
+      let b = baseData.get(it.relPath);
+      const t = dataFor.get(it.relPath);
       const abs = resolveTrackedFile(projectDir, realProjectDir, it.relPath);
       const cur = fs.existsSync(abs) ? fs.readFileSync(abs) : null;
       // 기준 해시가 기준 아카이브의 파일과 맞아야 원본이다(매니페스트 srcHash 와 대조)
       const srcHash = manifest.components[it.componentId]?.hashes?.[it.relPath]?.srcHash;
+      // v1.30: 설치 때 호환 규칙으로 고쳐 쓴 파일은 고친 내용이 기준이다
+      if (b && srcHash && sha256(b) !== srcHash && sha256(compat.transform(it.relPath, b)) === srcHash) b = compat.transform(it.relPath, b);
       if (!b || !t || !cur || (srcHash && sha256(b) !== srcHash)) { it.reapply = "error"; reapply.entries.push({ path: it.relPath, componentId: it.componentId, status: "error", conflicts: 0 }); continue; }
       const m = await mergeThreeWay(b, cur, t);
       it.reapply = m.status;
@@ -311,6 +321,8 @@ async function upgradeCore(opts: UpgradeOptions): Promise<UpgradeResult> {
     }
   }
 
+  const compatibility = compat.report();
+  if (compatibility) notes.push(...compatibility.notes);
   return {
     projectDir,
     dryRun: false,
@@ -319,6 +331,6 @@ async function upgradeCore(opts: UpgradeOptions): Promise<UpgradeResult> {
     items,
     backupDir: needsBackup ? path.join(projectDir, backupRelDir) : undefined,
     applied: { updated, added, forced, ...(reapply ? { reapplied } : {}) },
-    target, base, ...(reapply ? { reapply } : {}), ...(verify ? { verify } : {}), notes,
+    target, base, ...(reapply ? { reapply } : {}), ...(verify ? { verify } : {}), ...(compatibility ? { compatibility } : {}), notes,
   };
 }

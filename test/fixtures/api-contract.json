@@ -1,6 +1,6 @@
 {
-  "version": "1.29.0",
-  "base": "1.28.0",
+  "version": "1.30.0",
+  "base": "1.29.0",
   "change": "minor",
   "contract": {
     "tools": {
@@ -9450,6 +9450,109 @@
             },
             "backupDir": {
               "type": "string"
+            },
+            "compatibility": {
+              "type": "object",
+              "required": [
+                "applied",
+                "notes",
+                "projectRte",
+                "sourceTag",
+                "unmanaged"
+              ],
+              "properties": {
+                "applied": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "components",
+                      "coordinates",
+                      "files",
+                      "id",
+                      "reason"
+                    ],
+                    "properties": {
+                      "components": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "coordinates": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "from",
+                            "to"
+                          ],
+                          "properties": {
+                            "from": {
+                              "type": "string"
+                            },
+                            "to": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      },
+                      "files": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "id": {
+                        "type": "string"
+                      },
+                      "reason": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "notes": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "projectRte": {
+                  "type": "string"
+                },
+                "sourceTag": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "unmanaged": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "components",
+                      "coordinate",
+                      "version"
+                    ],
+                    "properties": {
+                      "components": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "coordinate": {
+                        "type": "string"
+                      },
+                      "version": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
             },
             "components": {
               "type": "array",

@@ -223,3 +223,5 @@ export { opsSubject } from "./operations.js";
 export { baselineCommands, CI_BASELINE_DIR_RE, DEFAULT_BASELINE_DIR, BASELINE_CHECKS } from "./ci-config.js";
 export { newFindingsOf } from "./portfolio.js";
 export type { AssessmentBaseline } from "./assessment.js";
+export { loadAssemblyCompat, planAssemblyCompat, projectRteOf } from "./assembly-compat.js";
+export type { AssemblyCompatRule, AssemblyCompatData, AssemblyCompatWatch, AssemblyCompatibility, AppliedCompatRule, AssemblyCompatPlan } from "./assembly-compat.js";

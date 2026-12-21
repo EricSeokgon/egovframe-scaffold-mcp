@@ -42,7 +42,7 @@ export interface ConsistencyResult {
 }
 export interface ConsistencyOptions { projectDir: string; maxFiles?: number; maxIssues?: number; /** v1.26: validate_egovframe_project 의 이전 결과(format=json) */ baselinePath?: string }
 
-const SKIP_DIRS = new Set(["target", "build", "node_modules", ".git", "migration-backup", "deploy", "sbom", "bin", "out", ".idea", ".settings", "test"]);
+const SKIP_DIRS = new Set(["target", "build", "node_modules", ".git", "migration-backup", "upgrade-backup", "remove-backup", "deploy", "sbom", "bin", "out", ".idea", ".settings", "test"]);
 const rel = (root: string, p: string) => path.relative(root, p).split(path.sep).join("/");
 const read = (p: string) => { try { return fs.readFileSync(p, "utf8"); } catch { return ""; } };
 const lineOf = (text: string, idx: number) => { let n = 1; for (let i = 0; i < idx && i < text.length; i++) if (text.charCodeAt(i) === 10) n++; return n; };

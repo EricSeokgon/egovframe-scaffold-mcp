@@ -183,6 +183,10 @@ jobs:
         run: npm run test:baseline-live
       - name: Before/after comparison (reassemble common components v5.0.6 to v5.0.7 - preview on a copy matches an independent fingerprint set difference inside the reassembly scope, user-modified files stay, applied result equals the preview)
         run: npm run test:compare-live
+      - name: Assembly compatibility rules (common components v5.0.7 on the 5.1.0 web parent - fails before the rule, compiles after it; add, reassemble and upgrade apply the same rule; Boot parent gets an explicit-version notice)
+        run: npm run test:compat-live
+      - name: Official MCP servers (egovframe-mcp-check and egovframe-mcp-codegen pinned by commit - our output scores 100 percent compliance, their 5.1 Boot output runs through our checks and build)
+        run: npm run test:official-mcp-live
       - name: Prepare and load the common-component DB (MySQL 8.4 and PostgreSQL 16 in Docker, Korean round trip, upstream #1386/#1387)
         run: npm run test:database-live
       - name: Fix vulnerable dependencies (official templates 0 fixes, msa-common-components advisories halved, compile)

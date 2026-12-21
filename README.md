@@ -163,6 +163,22 @@ export EGOVFRAME_OFFLINE_BUNDLE=/opt/egov-bundle    # 폐쇄망 PC (cmd: setx EG
 
 모든 결과는 Markdown(사람용)과 JSON(`--json`, 구조화 출력)으로 받을 수 있어 감리 양식에 옮기거나 대시보드에 넣을 수 있습니다.
 
+## 공식 MCP 서버와 함께 쓰기
+
+표준프레임워크 5.1 과 함께 공식 MCP 서버가 공개됐습니다 — 코드 생성 [`egovframe-mcp-codegen`](https://github.com/eGovFramework/egovframe-mcp-codegen), 적용 점검 [`egovframe-mcp-check`](https://github.com/eGovFramework/egovframe-mcp-check), 문서 검색 [`egovframe-mcp-search`](https://github.com/eGovFramework/egovframe-mcp-search). 도구 이름이 겹치지 않아(공식 `egov_*`, 이 서버 `*_egovframe_*`) 한 클라이언트에 함께 등록해 쓸 수 있고, 하는 일이 달라 서로를 대신하지 않습니다.
+
+| 하려는 일 | 쓰는 것 |
+|---|---|
+| DDL 한 장으로 5.1 Boot·4.3 프로젝트를 새로 만들기, 화면(KRDS)까지 | 공식 `egov_scaffold_project` · `egov_add_entity` |
+| 공식 템플릿 23종(포털·MSA·배치·모바일 등)으로 시작, 공통컴포넌트 조립·재조립·갱신 | 이 서버 `create_egovframe_project` · `add_egovframe_components` · `reassemble_egovframe_components` |
+| 표준프레임워크 구조 규칙(Controller·Service·DAO, 필수 라이브러리, 버전 정합성) 준수율 | 공식 `egov_check_compliance` |
+| 납품 전 점검(보안약점·접근 통제·개인정보·운영 설정·의존성·SBOM), 기준선 게이트 | 이 서버 `check_egovframe_*` |
+| 3.x·4.x → 5.x 전환, 5.x 최신 유지, 리허설·평가서 | 이 서버 `migrate_egovframe_project` · `update_egovframe_project` · `rehearse_egovframe_migration` |
+| 배포 설정(Docker·Kubernetes)·DB 준비·기동 검증·납품 패키지 | 이 서버 |
+| 표준프레임워크 가이드 문서에서 찾기 | 공식 `egov_search_knowledge` |
+
+서로의 결과물에 그대로 돕니다(`npm run test:official-mcp-live`, 공식 서버는 고정 커밋으로 받아 CI 에서 실측): 이 서버가 만든 프로젝트(공식 템플릿 `boot-web`·`web` + `generate_egovframe_crud`)는 공식 점검에서 **준수율 100% · 버전 정합성 PASS** 이고, 공식 `egov_scaffold_project`(5.1 Boot)가 만든 프로젝트에는 이 서버의 진단·점검·빌드가 그대로 돕니다. 공식 점검이 100% 인 그 프로젝트에서 이 서버는 확인 없는 등록·수정·삭제 요청 3건과 운영 설정 7건을 찾습니다 — 구조 규칙과 납품 전 점검은 보는 것이 다릅니다.
+
 ## 도구 목록 (46종)
 
 파라미터와 동작 상세는 [docs/tools.md](docs/tools.md) 에 있습니다.
@@ -184,6 +200,7 @@ MCP 리소스(`egovframe://catalog/...`)로 카탈로그를 도구 호출 없이
 ## 지원 범위와 제약
 
 - 공식 자산에 고정됩니다: 공통컴포넌트 v5.0.7, Initializr 템플릿 23종 중 zip 13종(commit·sha256 고정 — v1.26.3 에서 2026-12-01 의 새 저장소 이력으로 재고정, 내용은 5.1.0), 저장소 템플릿 10종(v1.26.2 부터 커밋 고정 — 2026-11-27 의 5.1.0 갱신 커밋, 최신은 `ref="main"`), RTE 5.0.2 규칙. 지금 만드는 프로젝트는 표준프레임워크 5.1.0 이고(응답에 고정 커밋·버전 표시), `rteVersion` 으로 5.0.x 를 고르면 저장소 템플릿은 5.1.0 갱신 전의 고정 커밋을 받습니다(zip 템플릿은 5.1.0 판만 있음). 5.1.0 은 공식 템플릿·Initializr 가 이미 쓰지만 실행환경 저장소에 Final 태그가 아직 없어, 갱신 규칙의 근거는 저장소 sources jar·`v5.1.0-Beta-2` 태그 비교(v1.28)이고 권장 갱신 목표는 5.0.2 입니다. 5.1.0 은 같은 버전 번호로 다시 배포된 적이 있어, 먼저 받아 둔 PC 의 로컬 Maven 저장소 사본이 옛 내용이면 `check_egovframe_dependencies` 가 알려 줍니다. 최신 main 의 변화는 `sync_egovframe_catalog`·`sync_egovframe_templates` 로 확인한 뒤 릴리스에서 반영합니다.
+- 5.1.0 용 공통컴포넌트는 아직 태그가 없어(upstream `5.1.x` 브랜치에서 진행 중) v5.0.7 을 조립합니다. 5.1.0 parent 위에 올릴 때 맞춰야 하는 곳은 **조립 호환 규칙**(`catalog/assembly-compat.json`)대로 조립·재조립·갱신이 고쳐 쓰고 결과의 `compatibility` 로 알립니다(v1.30 — v5.0.7 전체가 5.1.0 web parent 위에서 컴파일되는 것을 CI 에서 실측).
 - 기존 `pom.xml`·`web.xml` 의 구조적 병합은 하지 않습니다(프로젝트별 설정 보호). 좌표 탐지와 마커 구간 삽입까지만 합니다.
 - 빌드·테스트·리허설·SBOM(Maven 플러그인)은 로컬의 JDK 와 Maven/Gradle(또는 래퍼)을 씁니다.
 - 5.x 전환 적용은 정적 텍스트 치환입니다. 리플렉션·문자열로 만든 클래스명, 프로젝트 밖 라이브러리 안의 `javax` 는 수동 항목으로 남습니다. 자바 패키지 디렉터리 이동은 하지 않습니다.

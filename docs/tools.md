@@ -641,7 +641,7 @@ generate_egovframe_report(projectDir="/work/legacy-app", sections=["assessment"]
 
 - `projectDir` — 대상 프로젝트(허용 root 적용)
 - `components` — 재조립할 컴포넌트 id(그룹 id 는 하위로 펼침). 미지정 시 `diagnose_egovframe_project` 가 감지한 컴포넌트 전부
-- `sourceTag` — 원본 태그(기본 `auto`: 프로젝트 파일의 git blob id 를 좌표 세대에 맞는 공식 태그와 대조해 일치가 가장 많은 태그), 예: `v3.10.0`
+- `sourceTag` — 원본 태그(기본 `auto`: 프로젝트 파일의 git blob id 를 좌표 세대에 맞는 공식 태그와 대조해 일치가 가장 많은 태그), 예: `v3.10.0`. v1.30: 빌드 파일의 RTE 버전이 있으면 그 major 의 태그부터 보고, 절반도 맞지 않으면 다른 major 의 태그까지 넓혀 봅니다(옛 좌표가 한 곳 남은 5.0.6 프로젝트가 v4.3.2 로 식별되던 문제)
 - `database` — 지정 시 컴포넌트별 DDL·DML 을 `scripts/egovframe-components/<db>/` 에 함께 생성
 - `dryRun` — `true`(기본) 분류·계획만(파일 내용을 내려받지 않음) | `false` 적용, `verify` — 적용 뒤 compile 해 오류를 작업 목록 파일에 붙임
 - `reapply` — `true` 면 사용자 수정 파일을 원본(원본 태그)·현재·목표(v5.0.7) 3-way 로 `git merge-file` 병합해 **충돌 없는 파일만** 합친 결과로 씁니다(기본 `false`: 목표본 + 패치). 충돌 파일은 표식 없이 목표본을 두고 작업 목록에 충돌 hunk 수·패치 경로를 적습니다. 설정·메시지·웹 자산도 텍스트면 같은 병합(이진은 사용자본 유지). `verify=true` 와 함께면 합친 파일에서 compile 오류가 난 것만 목표본으로 되돌립니다
@@ -698,6 +698,35 @@ Maven 저장소(`maven.egovframe.go.kr`·`repo1.maven.org`)가 5xx·연결 끊�
 - 감지된 `mavenDependencies`는 결과에 반환합니다. 프로젝트별 dependency management·버전 정책을 보호하기 위해 기존 `pom.xml`과 `web.xml`은 자동 덮어쓰지 않습니다.
 
 상세 스키마와 안전 게이트는 [카탈로그 동기화·완전 조립 설계](design-catalog-sync.md)를 참고하세요.
+
+### 조립 호환 규칙 (v1.30)
+
+5.1.0 용 공통컴포넌트는 아직 태그가 없습니다(upstream `5.1.x` 브랜치에서 진행 중). 그래서 5.1.0 프로젝트에도 v5.0.7 을 조립하는데, 5.1.0 parent 가 관리하는 좌표가 5.0.x 와 달라 그대로는 빌드되지 않는 곳이 있습니다. 이런 곳을 규칙 자료(`catalog/assembly-compat.json`)로 두고 `add_egovframe_components`·`reassemble_egovframe_components`·`upgrade_egovframe_project` 가 같은 규칙을 적용합니다.
+
+| 규칙 | 조건 | 하는 일 |
+|---|---|---|
+| `fileupload2-servlet5` | 프로젝트 parent 가 `egovframe-web-config-parent` 5.1.x(Servlet 5.0), 조립 원본이 v5.1.0 앞, 컴포넌트 `utl.wed`·`utl.wed.filter` | `CkImageSaver.java` 의 `org.apache.commons.fileupload2.jakarta.servlet6.*` import 를 `…servlet5.*` 로 고쳐 쓰고, 필요한 Maven 좌표를 `commons-fileupload2-jakarta-servlet6` → `…-servlet5` 로 바꿔 알림 |
+
+- 적용 내역은 결과의 `compatibility`(`projectRte`·`sourceTag`·`applied[]`(규칙·좌표·고쳐 쓴 파일·사유)·`unmanaged[]`·`notes[]`)로 나오고, 걸리는 것이 없으면 이 필드는 없습니다. `dryRun` 에서도 먼저 알립니다. `pom.xml` 은 지금처럼 고치지 않으므로 바뀐 좌표를 직접 넣습니다.
+- **규칙이 없는 좌표도 조립 전에 알립니다**: 조립 원본의 parent 는 버전을 관리하는데 이 프로젝트의 parent 는 관리하지 않는 좌표를 `unmanaged[]` 로 내고 원본이 쓰던 버전을 적어 줍니다. 예: 5.1.0 **Boot** parent(Servlet 6.0)에 `utl.wed` 를 조립하면 소스는 그대로 두고 `commons-fileupload2-jakarta-servlet6` 에 `<version>2.0.0-M5</version>` 를 적으라고 알립니다.
+- 매니페스트의 기준선(hash·srcHash)은 고쳐 쓴 내용입니다 — 갱신이 그 파일을 사용자 수정으로 보지 않습니다. 5.0.x 로 조립한 프로젝트의 parent 를 5.1.0 으로 올린 뒤 `upgrade_egovframe_project` 를 돌리면 규칙이 고치는 파일만 갱신 대상이 되고, 매니페스트가 없는 프로젝트는 `reassemble_egovframe_components` 가 목표 태그와 같은 파일이라도 규칙이 고치는 파일은 교체합니다.
+- 실측(`npm run test:compat-live`): 공식 공통컴포넌트 v5.0.7 전체의 parent 를 5.1.0 으로 올리면 pom 을 읽지 못하고(`…-servlet6` 버전 없음), 이 규칙 하나를 적용하면 **전체가 컴파일**됩니다.
+- `sync_egovframe_templates` 의 drift 절이 upstream `5.1.x` 브랜치와 `v5.1.0` 태그를 지켜봅니다(`componentsNext`). 태그가 생기면 카탈로그를 그 태그로 다시 고정하고, 규칙은 `sourceTagBefore` 조건으로 풀립니다.
+
+## 공식 MCP 서버와 함께 쓰기 (v1.30)
+
+표준프레임워크 5.1 과 함께 공개된 공식 MCP 서버(`egovframe-mcp-codegen`·`egovframe-mcp-check`·`egovframe-mcp-search`)와 도구 이름이 겹치지 않아 한 클라이언트에 함께 등록할 수 있습니다. 설치는 각 저장소의 설정 가이드를 따르세요. 나눠 쓰는 기준은 [README](../README.md#공식-mcp-서버와-함께-쓰기)의 표와 같습니다.
+
+`npm run test:official-mcp-live` 가 두 서버를 고정 커밋으로 받아 빌드해 stdio 로 붙이고 서로의 결과물을 넣어 봅니다.
+
+| 방향 | 표본 | 결과 |
+|---|---|---|
+| 이 서버 → 공식 점검 | `create_egovframe_project`(`boot-web`·`web`) + `generate_egovframe_crud`(DDL) | `egov_check_compliance` 준수율 100% · 실행환경 5.1.0 · 필수 라이브러리 OK · 버전 정합성 PASS, 만든 Controller·ServiceImpl·Mapper 가 점검 대상에 들어가 모두 통과 |
+| 공식 생성 → 이 서버 | `egov_scaffold_project`(5.1 Boot, 엔티티 1) | 진단 5.1.0·Boot parent 인식, 의존성 5.1.0 기준 판정(모르는 좌표 0), 보안약점 높음 0, 접근 통제 처리기 8(확인 없는 쓰기 3), 운영 설정 21 규칙 판정(미충족 7), 정합성 오류 0, compile 성공 |
+
+공식 점검은 구조 규칙(어노테이션·기반 클래스·필수 라이브러리)을, 이 서버의 점검은 납품 전 항목(권한 확인·운영 설정·보안약점 등)을 봅니다. 공식 점검 100% 가 납품 전 점검 통과를 뜻하지 않고, 그 반대도 같습니다 — 둘 다 돌리세요.
+
+> 참고(조사일 2026-12-21, codegen `5e4c38e`): `egov_scaffold_project` 에 숫자형 기본 키(`BIGINT`) DDL 을 주면 생성된 `ServiceImpl` 이 문자열 ID 를 숫자 필드에 넣어 컴파일되지 않습니다(`String cannot be converted to Long`). 문자열 기본 키(`VARCHAR`)는 컴파일됩니다. 이 서버의 `generate_egovframe_crud` 는 기본 키 타입에 맞춰 만듭니다.
 
 ## 납품 패키지 (`prepare_egovframe_delivery`)
 

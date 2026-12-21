@@ -267,9 +267,17 @@ const CheckDeltaSchema = loose({
 const CheckComparisonShape = { durationMs: z.number(), checks: z.array(CheckDeltaSchema), totals: loose({ before: z.number().int(), after: z.number().int(), resolved: z.number().int(), new: z.number().int(), resolvedHigh: z.number().int(), newHigh: z.number().int() }) };
 const CheckComparisonSchema = loose(CheckComparisonShape);
 const ImpactSchema = loose({ ...CheckComparisonShape, mode: z.enum(["preview", "applied"]), scopeFiles: z.number().int() });
+// v1.30: 조립 호환 규칙 적용 내역
+const CompatibilitySchema = loose({
+  projectRte: z.string(), sourceTag: z.string().nullable(),
+  applied: z.array(loose({ id: z.string(), components: z.array(z.string()), coordinates: z.array(loose({ from: z.string(), to: z.string() })), files: z.array(z.string()), reason: z.string() })),
+  unmanaged: z.array(loose({ coordinate: z.string(), components: z.array(z.string()), version: z.string() })),
+  notes: z.array(z.string()),
+});
 const ReassembleStateEnum = z.enum(["identical", "unchanged", "user-modified", "unverified", "new", "removed-unchanged", "removed-modified", "user-added"]);
 export const ReassembleOutput = loose({
   impact: ImpactSchema.optional(),
+  compatibility: CompatibilitySchema.optional(),
   projectDir: z.string(),
   dryRun: z.boolean(),
   target: loose({ tag: z.string(), commit: z.string().nullable() }),

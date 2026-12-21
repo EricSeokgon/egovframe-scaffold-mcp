@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "surveyedAt": "2026-12-21",
+  "description": "공통컴포넌트 고정 태그의 소스를 그보다 새 표준프레임워크 parent 위에 조립할 때 맞춰야 하는 곳. 조립·재조립·갱신이 이 규칙대로 소스를 고쳐 쓰고 필요한 Maven 좌표를 바꿔 알린다.",
+  "watch": {
+    "repository": "eGovFramework/egovframe-common-components",
+    "branch": "5.1.x",
+    "commit": "0f6c894af907e70596822e8a62b0c112457a83cb",
+    "releaseTag": "v5.1.0",
+    "note": "5.1.0 용 공통컴포넌트는 아직 태그가 없고 이 브랜치에서 진행 중이다. releaseTag 가 생기면 카탈로그를 그 태그로 다시 고정하고, 규칙의 sourceTagBefore 로 이 규칙들은 자동으로 풀린다."
+  },
+  "rules": [
+    {
+      "id": "fileupload2-servlet5",
+      "components": [
+        "utl.wed",
+        "utl.wed.filter"
+      ],
+      "when": {
+        "projectRte": "5.1",
+        "parent": "web",
+        "sourceTagBefore": "v5.1.0"
+      },
+      "coordinates": [
+        {
+          "from": "org.apache.commons:commons-fileupload2-jakarta-servlet6",
+          "to": "org.apache.commons:commons-fileupload2-jakarta-servlet5"
+        }
+      ],
+      "sourceEdits": [
+        {
+          "pathPrefix": "src/main/java/egovframework/com/utl/wed/",
+          "from": "org.apache.commons.fileupload2.jakarta.servlet6.",
+          "to": "org.apache.commons.fileupload2.jakarta.servlet5."
+        }
+      ],
+      "reason": {
+        "ko": "5.1.0 web parent(egovframe-web-config-parent)는 Servlet 5.0 기준이라 commons-fileupload2-jakarta-servlet5 만 버전을 관리한다. v5.0.7 소스의 …-servlet6 좌표는 버전이 없어 pom 을 읽지 못하고, 좌표만 바꾸면 CkImageSaver 의 import 가 컴파일되지 않는다.",
+        "en": "The 5.1.0 web parent (egovframe-web-config-parent) targets Servlet 5.0 and manages only commons-fileupload2-jakarta-servlet5. The …-servlet6 coordinate used by the v5.0.7 sources has no managed version, and after swapping the coordinate the import in CkImageSaver no longer compiles."
+      },
+      "evidence": "egovframe-web-config-parent 5.1.0 (commons-fileupload2-jakarta-servlet5.version) · egovframe-common-components v5.0.7 pom.xml, utl/wed/filter/CkImageSaver.java"
+    }
+  ]
+}

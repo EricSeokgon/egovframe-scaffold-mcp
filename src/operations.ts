@@ -57,7 +57,7 @@ export interface OperationsResult {
   notes: string[];
 }
 export const OPS_IGNORE_FILE = ".egovframe-ops-ignore.json";
-const SKIP_DIRS = new Set(["target", "build", "node_modules", ".git", "migration-backup", "deploy", "sbom", "bin", "out", ".idea", ".settings", "static", "css", "js", "images", "img", "fonts"]);
+const SKIP_DIRS = new Set(["target", "build", "node_modules", ".git", "migration-backup", "upgrade-backup", "remove-backup", "deploy", "sbom", "bin", "out", ".idea", ".settings", "static", "css", "js", "images", "img", "fonts"]);
 const rel = (root: string, p: string) => path.relative(root, p).split(path.sep).join("/");
 const read = (p: string) => { try { return fs.readFileSync(p, "utf8"); } catch { return ""; } };
 

@@ -78,7 +78,7 @@ export function stripMarkupComments(src: string, jsp = false): string {
 // ── 대상 파일 ────────────────────────────────────────────
 /** 접두어가 있는 JSP 태그(JSTL·Spring·사용자 태그) — 속성 값의 따옴표 안 `>` 도 처리 */
 const CUSTOM_TAG = /<\/?[A-Za-z][\w-]*:[\w-]+(?:[^>"']|"[^"]*"|'[^']*')*\/?>/g;
-const SKIP_DIRS = new Set([".git", "node_modules", "target", "build", "dist", "out", "bin", ".gradle", ".idea", ".vscode", ".settings", "migration-backup", ".egov-cache", ".corpus-cache"]);
+const SKIP_DIRS = new Set([".git", "node_modules", "target", "build", "dist", "out", "bin", ".gradle", ".idea", ".vscode", ".settings", "migration-backup", "upgrade-backup", "remove-backup", ".egov-cache", ".corpus-cache"]);
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 export function targetOf(rel: string, head: string): SecureTarget | null {
   const lower = rel.toLowerCase();
@@ -112,7 +112,7 @@ export function findHtmlTagFilter(projectDir: string): string | null {
     try { ents = fs.readdirSync(d, { withFileTypes: true }); } catch { continue; }
     for (const e of ents) {
       const p = path.join(d, e.name);
-      if (e.isDirectory()) { if (!/^(\.|target$|build$|node_modules$|migration-backup$|test$)/.test(e.name)) stack.push(p); continue; }
+      if (e.isDirectory()) { if (!/^(\.|target$|build$|node_modules$|migration-backup$|upgrade-backup$|remove-backup$|test$)/.test(e.name)) stack.push(p); continue; }
       if (!/\.(java|xml)$/.test(e.name)) continue;
       seen++;
       let t: string;

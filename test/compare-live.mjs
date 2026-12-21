@@ -38,7 +38,9 @@ try {
   // (1) 미리보기
   const before = m.fingerprintTree(proj);
   const t1 = Date.now();
-  const dry = await m.reassembleComponents({ projectDir: proj, sourceTag: "v5.0.6", readTarget, compareChecks: true });
+  // v1.30: 원본 태그를 주지 않는다 — 매니페스트 없는 5.x 프로젝트의 원본을 스스로 찾아야 한다(v1.29 까지는 v4.3.2 로 잘못 식별해 sourceTag 를 줘야 했다)
+  const dry = await m.reassembleComponents({ projectDir: proj, readTarget, compareChecks: true });
+  assert(dry.origin.mode === "auto" && dry.origin.tag === "v5.0.6", `원본 태그를 스스로 식별: ${dry.origin.tag} (후보 ${dry.origin.candidates.map((c) => `${c.tag} ${Math.round(c.ratio * 100)}%`).join(" · ")}, 좌표 세대 ${dry.sourceEra})`);
   const dryMs = Date.now() - t1;
   const by = (r) => Object.fromEntries((r.impact?.checks ?? []).map((c) => [c.check, c]));
   const d = by(dry);
