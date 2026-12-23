@@ -4,6 +4,7 @@
 //     막아 두어 다음 patch·minor·major 후보를 HEAD 로 탐침한다), (3) 고정한 parent pom·Spring Boot BOM pom 의 sha256 이 바뀌었는지를 보고한다.
 // 파일은 고치지 않는다. 변화가 있으면 README 의 갱신 절차를 결과에 붙인다.
 import { createHash } from "node:crypto";
+import { loadAssemblyCompat, type AssemblyCompatWatch } from "./assembly-compat.js";
 import { loadDependencyBaseline, newerBaselines, type DependencyBaseline } from "./dependencies.js";
 import { loadUpdateRules, type UpdateRules } from "./update.js";
 import { loadMigrationRules, versionBelow, type MigrationRules } from "./migrate.js";
@@ -46,11 +47,15 @@ export interface ParentDrift {
 export interface BomDrift { groupId: string; artifactId: string; version: string; sha256Changed: boolean | null; error?: string }
 /** v1.3: GitHub 태그 없이 저장소 배포 기준으로 넣은 버전의 상태 */
 export interface ProvisionalDrift { version: string; tag: string; tagged: boolean; rteBom: { version: string; sha256Changed: boolean | null; error?: string } | null; /** v1.28: 규칙 근거로 삼은 프리릴리스 태그와, 그보다 새 같은 버전의 프리릴리스 태그(RC 등) */ evidenceTag?: string; newerPrerelease?: string[] }
+/** v1.30: 아직 태그가 없는 다음 공통컴포넌트(브랜치) — 알림일 뿐 drift 판정에는 넣지 않는다 */
+export interface BranchWatchDrift { repository: string; branch: string; surveyedCommit: string; commit: string | null; moved: boolean | null; releaseTag: string; tagged: boolean | null }
 export interface CatalogDriftResult {
   migrationRules: { surveyedAt: string; runtime: TagDrift; components: TagDrift | null };
   dependencyBaseline: { surveyedAt: string; rte?: string; parents: ParentDrift[]; bootBom: BomDrift | null };
   /** v1.3: 태그 없는 버전(update-rules provisional) — 태그가 생겼으면 규칙을 git 태그 근거로 다시 만들어야 한다 */
   provisional?: ProvisionalDrift[];
+  /** v1.30: 조립 호환 규칙이 지켜보는 다음 공통컴포넌트 브랜치·태그 */
+  componentsNext?: BranchWatchDrift;
   /** 새 태그·새 parent 버전·sha256 변화가 하나도 없음(조회 실패는 drift 로 치지 않는다) */
   upToDate: boolean;
   /** 조회 실패 항목 수 */
@@ -68,6 +73,8 @@ export interface CatalogDriftDeps {
   updateRules?: UpdateRules;
   /** GitHub API 토큰(선택, 비인증 한도 60회/시간 회피) — 기본은 process.env.GITHUB_TOKEN */
   githubToken?: string | null;
+  /** v1.30: 지켜볼 다음 공통컴포넌트 브랜치(null 이면 보지 않음) — 기본은 catalog/assembly-compat.json 의 watch(rules 를 주입한 테스트에서는 보지 않음) */
+  compatWatch?: AssemblyCompatWatch | null;
 }
 
 /** 일시적 네트워크 오류("fetch failed"·연결 재설정)와 시간 초과(v1.6 — 표준프레임워크 저장소의 응답 지연)는 1초·2초 뒤 두 번 더 시도한다. HTTP 상태 오류는 그대로 던진다. */
@@ -322,6 +329,15 @@ export async function checkCatalogDrift(deps: CatalogDriftDeps = {}): Promise<Ca
     warnings.push(t.tagCommit ? `${name} 의 ${t.pinnedTag} 태그가 옮겨졌습니다(고정 ${t.pinnedCommit.slice(0, 7)} → 지금 ${t.tagCommit.slice(0, 7)}) — 규칙은 고정 커밋 기준이라 그대로 동작하지만, 같은 태그 이름이 다른 내용을 가리킵니다` : `${name} 의 ${t.pinnedTag} 태그가 없어졌습니다(고정 커밋 ${t.pinnedCommit.slice(0, 7)}) — upstream 이 태그를 지웠거나 이력을 다시 썼습니다`);
     procedure.push(`${name} 의 옮겨진 ${t.pinnedTag} 태그: 고정 커밋과 새 커밋의 차이를 확인하고 catalog/migration-mapping.json 의 toCommit 을 새 커밋으로 올려 규칙을 다시 생성`);
   }
+  // v1.30: 다음 공통컴포넌트(5.1.x 브랜치·v5.1.0 태그) — 브랜치가 움직인 것은 알림, 태그가 생기면 재고정 절차
+  let componentsNext: BranchWatchDrift | undefined;
+  const watch = deps.compatWatch === undefined ? (deps.rules ? undefined : loadAssemblyCompat().watch) : (deps.compatWatch ?? undefined);
+  if (watch) {
+    const refs = await fetchGitRefs(watch.repository, fetchText);
+    const commit = refs ? (refs.get(`refs/heads/${watch.branch}`) ?? null) : null;
+    componentsNext = { repository: watch.repository, branch: watch.branch, surveyedCommit: watch.commit, commit, moved: refs ? commit !== watch.commit : null, releaseTag: watch.releaseTag, tagged: refs ? refs.has(`refs/tags/${watch.releaseTag}`) : null };
+    if (componentsNext.tagged) procedure.push(`공통컴포넌트 ${watch.releaseTag} 태그: \`npm run generate:catalog\` 로 카탈로그를 그 태그에 다시 고정하고, catalog/assembly-compat.json 의 규칙(sourceTagBefore ${watch.releaseTag})이 풀리는지 \`npm run test:assembly-compat\` 로 확인 → watch 를 다음 브랜치로 옮김`);
+  }
   const parentFlags: string[] = [];
   for (const p of parents) {
     if (p.newerVersions.length) {
@@ -339,6 +355,7 @@ export async function checkCatalogDrift(deps: CatalogDriftDeps = {}): Promise<Ca
     migrationRules: { surveyedAt: rules.surveyedAt, runtime, components },
     dependencyBaseline: { surveyedAt: baseline.surveyedAt, rte: baseline.rte.version, parents, bootBom },
     ...(provisional.length ? { provisional } : {}),
+    ...(componentsNext ? { componentsNext } : {}),
     upToDate,
     errors,
     warnings,
@@ -366,6 +383,10 @@ export function renderCatalogDriftLines(r: CatalogDriftResult): string[] {
     L.push(`  - ${b.artifactId} ${b.version}: pom sha256 ${b.sha256Changed === null ? "확인 실패" : b.sha256Changed ? "변경됨" : "동일"}${b.error ? ` · 오류: ${b.error}` : ""}`);
   }
   for (const p of r.provisional ?? []) L.push(`- ${p.version}: ${p.tagged ? `GitHub 태그 ${p.tag} 생김 — 규칙 재생성 필요` : `저장소 배포 기준(GitHub 태그 ${p.tag} 없음)`}${p.evidenceTag ? ` · 근거 프리릴리스 ${p.evidenceTag}${p.newerPrerelease?.length ? ` → 더 새 ${p.newerPrerelease.join(", ")}` : ""}` : ""}${p.rteBom ? ` · egovframe-rte-root pom sha256 ${p.rteBom.sha256Changed === null ? `확인 실패${p.rteBom.error ? `(${p.rteBom.error})` : ""}` : p.rteBom.sha256Changed ? "변경됨" : "동일"}` : ""}`);
+  if (r.componentsNext) {
+    const n = r.componentsNext;
+    L.push(`- 다음 공통컴포넌트(${n.branch} 브랜치, 조사 ${n.surveyedCommit.slice(0, 7)}): ${n.moved === null ? "확인 실패" : n.commit === null ? "브랜치 없음" : n.moved ? `움직임(지금 ${n.commit.slice(0, 7)})` : "그대로"} · ${n.releaseTag} 태그 ${n.tagged === null ? "확인 실패" : n.tagged ? "생김 — 카탈로그 재고정 필요" : "없음"}`);
+  }
   L.push(`- 카탈로그 drift: ${r.upToDate ? "없음" : "있음"}${r.errors ? ` (확인 실패 ${r.errors}건)` : ""}`);
   for (const w of r.warnings) L.push(`- 경고: ${w}`);
   if (r.procedure.length) { L.push(`- 갱신 절차:`); r.procedure.forEach((p, i) => L.push(`  ${i + 1}. ${p}`)); }

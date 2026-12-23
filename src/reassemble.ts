@@ -10,6 +10,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { COMPONENT_ASSET_FIELDS, loadCatalog, type CatalogComponent, type ComponentAssetField } from "./catalog.js";
+import { planAssemblyCompat, type AssemblyCompatibility } from "./assembly-compat.js";
 import { blobIdsOf, compareTags, gitBlobId, GitOriginSource, type OriginSource } from "./component-origin.js";
 import { buildComponentSqlPlan, downloadComponentsZip, ECC_DB_TYPES } from "./components.js";
 import { diagnoseProject } from "./diagnose.js";
@@ -103,6 +104,8 @@ export interface ReassembleResult {
   reapply?: ReapplySummary;
   /** v1.29: compareChecks=true — 조치 전후 점검 비교 */
   impact?: CheckImpact;
+  /** v1.30: 프로젝트 parent 에 맞춰 적용한 조립 호환 규칙 */
+  compatibility?: AssemblyCompatibility;
   notes: string[];
 }
 
@@ -214,6 +217,8 @@ async function reassembleCore(opts: ReassembleOptions): Promise<ReassembleResult
   const managed = selected.filter((c) => manifest?.components[c.id]).map((c) => c.id);
   if (managed.length) throw new Error(`이미 매니페스트(${MANIFEST_FILE})로 관리되는 컴포넌트가 있습니다: ${managed.join(", ")} — 재조립 대신 upgrade_egovframe_project 를 쓰세요`);
   const sourceEra = migrateProject({ projectDir }).sourceEra;
+  // v1.30: 프로젝트 parent 에 맞춘 조립 호환 규칙 — 목표 파일을 규칙대로 고쳐 쓴다
+  const compat = planAssemblyCompat({ projectDir, sourceTag: targetTag, components: selected });
   const target = { tag: targetTag, commit: catalog.source.commit ?? null };
   const base = (): ReassembleResult => ({ projectDir, dryRun, target, sourceEra, origin: { tag: null, mode: opts.sourceTag && opts.sourceTag !== "auto" ? "fixed" : "auto", candidates: [] }, components: [], summary: emptyStates(), actions: emptyActions(), files: [], worklist: [], sql: [], manifestUpdated: false, notes });
   if (selected.length === 0) { notes.push("재조립할 공통컴포넌트를 찾지 못했습니다(감지된 컴포넌트 없음)."); return base(); }
@@ -246,14 +251,24 @@ async function reassembleCore(opts: ReassembleOptions): Promise<ReassembleResult
     if (!tags.includes(opts.sourceTag)) throw new Error(`원본 태그 ${opts.sourceTag} 가 저장소에 없습니다(있는 태그: ${tags.join(", ")})`);
     originTag = opts.sourceTag;
   } else if (sourceFiles.length) {
-    const major = ERA_MAJOR[sourceEra];
-    const candidates = tags.filter((t) => /^v?\d/.test(t) && (!major || String(tagVersionMajor(t)) === major) && compareTags(t, targetTag) <= 0);
-    for (const t of candidates) {
-      throwIfAborted(prog.signal);
-      const blobs = await origin.listBlobs(t, queryPaths);
-      let matched = 0;
-      for (const rel of sourceFiles) { const id = blobs.get(rel); if (id && currentIds.get(rel)!.includes(id)) matched++; }
-      result.origin.candidates.push({ tag: t, matched, total: sourceFiles.length, ratio: sourceFiles.length ? Math.round((matched / sourceFiles.length) * 1000) / 1000 : 0 });
+    // v1.30: 좌표 세대(sourceEra)는 옛 좌표가 한 곳만 남아 있어도 낮게 잡힌다 — 빌드 파일의 RTE 버전이 있으면 그 major 를 먼저 보고,
+    //        그래도 절반을 못 맞추면 다른 major 의 태그까지 넓혀 본다(5.0.6 소스가 v4.3.2 로 식별되던 경우)
+    const major = diag.egovVersion?.match(/^\d+/)?.[0] ?? ERA_MAJOR[sourceEra];
+    const eligible = tags.filter((t) => /^v?\d/.test(t) && compareTags(t, targetTag) <= 0);
+    const candidates = eligible.filter((t) => !major || String(tagVersionMajor(t)) === major);
+    const score = async (list: string[]) => {
+      for (const t of list) {
+        throwIfAborted(prog.signal);
+        const blobs = await origin.listBlobs(t, queryPaths);
+        let matched = 0;
+        for (const rel of sourceFiles) { const id = blobs.get(rel); if (id && currentIds.get(rel)!.includes(id)) matched++; }
+        result.origin.candidates.push({ tag: t, matched, total: sourceFiles.length, ratio: sourceFiles.length ? Math.round((matched / sourceFiles.length) * 1000) / 1000 : 0 });
+      }
+    };
+    await score(candidates);
+    if (!result.origin.candidates.some((c) => c.ratio >= 0.5)) {
+      const rest = eligible.filter((t) => !candidates.includes(t));
+      if (rest.length) { await score(rest); candidates.push(...rest); }
     }
     result.origin.candidates.sort((a, b) => b.matched - a.matched || compareTags(b.tag, a.tag) || a.tag.length - b.tag.length);
     const best = result.origin.candidates[0];
@@ -294,8 +309,11 @@ async function reassembleCore(opts: ReassembleOptions): Promise<ReassembleResult
     else if (kind !== "source") continue; // 자산 경로인데 목표에 없음 — 카탈로그와 어긋남은 아래에서 오류
     else state = o ? (cur.includes(o) ? "removed-unchanged" : "removed-modified") : "user-added";
     const isConfig = kind !== "source";
+    // v1.30: 목표와 같은 파일이라도 호환 규칙이 고치는 파일이면 고쳐 쓴다
+    const adjust = state === "identical" && compat.active && (() => { const b = readCurrent(rel); return compat.transform(rel, b) !== b; })();
     const action: ReassembleAction =
-      state === "identical" || state === "user-added" ? "keep"
+      adjust ? "replace"
+      : state === "identical" || state === "user-added" ? "keep"
         : state === "new" ? "add"
           : state === "removed-unchanged" || state === "removed-modified" ? "delete"
             : (state === "user-modified" || state === "unverified") && isConfig ? "keep-reference"
@@ -323,7 +341,9 @@ async function reassembleCore(opts: ReassembleOptions): Promise<ReassembleResult
   }
   result.worklist.sort((a, b) => kindOrder(a.kind) - kindOrder(b.kind) || a.path.localeCompare(b.path));
   result.files = files;
+  const compatReport = () => { const c = compat.report(); if (c) { result.compatibility = c; notes.push(...c.notes); } };
   if (dryRun) {
+    compatReport();
     notes.push(`dryRun — 파일을 쓰지 않았습니다. dryRun=false 로 ${result.actions.replace + result.actions.add}개 파일을 ${targetTag} 로 쓰고 ${result.actions.delete}개를 백업 후 지웁니다.`);
     if (opts.reapply) notes.push(`reapply=true — 적용 때 사용자 수정 ${result.summary["user-modified"]}개 파일을 원본·현재·${targetTag} 3-way 로 합쳐 충돌 없는 것만 자동 반영합니다(계획 단계에서는 목표 파일 내용을 받지 않아 병합하지 않음).`);
     prog.finish("reassemble: plan ready");
@@ -351,6 +371,8 @@ async function reassembleCore(opts: ReassembleOptions): Promise<ReassembleResult
     if (!buf) throw new Error(`목표 파일 내용을 받지 못했습니다: ${p}`);
     if (gitBlobId(buf) !== targetBlobs.get(p)) throw new Error(`목표 파일 내용이 태그 ${targetTag} 의 blob 과 다릅니다(아카이브 불일치): ${p}`);
   }
+  for (const [p, buf] of targetContent) targetContent.set(p, compat.transform(p, buf));
+  compatReport();
   const ts = new Date().toISOString().replace(/[:.]/g, "-");
   const backupRel = `migration-backup/${ts}-reassemble-${randomUUID().slice(0, 8)}`;
   const patchFor = new Map<string, Buffer>();

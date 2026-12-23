@@ -87,7 +87,7 @@ export interface AccessResult {
 }
 export const ACCESS_IGNORE_FILE = ".egovframe-access-ignore.json";
 
-const SKIP_DIRS = new Set(["target", "build", "node_modules", ".git", "migration-backup", "deploy", "sbom", "bin", "out", ".idea", ".settings", "test"]);
+const SKIP_DIRS = new Set(["target", "build", "node_modules", ".git", "migration-backup", "upgrade-backup", "remove-backup", "deploy", "sbom", "bin", "out", ".idea", ".settings", "test"]);
 const rel = (root: string, p: string) => path.relative(root, p).split(path.sep).join("/");
 const read = (p: string) => { try { return fs.readFileSync(p, "utf8"); } catch { return ""; } };
 function walk(root: string, max: number): string[] {

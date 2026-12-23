@@ -1,5 +1,6 @@
 // 공통컴포넌트 조립·제거 (add_egovframe_components, remove_egovframe_components).
 import AdmZip from "adm-zip";
+import { planAssemblyCompat, type AssemblyCompatibility } from "./assembly-compat.js";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { createHash } from "node:crypto";
@@ -41,6 +42,8 @@ export interface AddComponentsResult {
     reusedFiles: number;
   };
   mavenDependencies: string[];
+  /** v1.30: 프로젝트 parent 에 맞춰 적용한 조립 호환 규칙·미관리 좌표 — 걸리는 것이 없으면 없음 */
+  compatibility?: AssemblyCompatibility;
   sourceVerification?: ArchiveInspection;
   sqlNote: string;
   nextSteps: string[];
@@ -145,6 +148,8 @@ export async function addComponents(opts: AddComponentsOptions): Promise<AddComp
 
   // ---- 미리보기 모드: 네트워크 없이 카탈로그 근사치 사용 ----
   if (opts.dryRun === true) {
+    const compat = fs.existsSync(projectDir) ? planAssemblyCompat({ projectDir, sourceTag: catalog.source.tag, components: order }) : null;
+    const compatibility = compat?.report();
     return {
       projectDir,
       requested: opts.components,
@@ -152,9 +157,10 @@ export async function addComponents(opts: AddComponentsOptions): Promise<AddComp
       totalFiles: order.reduce((n, c) => n + c.approxFiles, 0),
       sqlScripts: opts.database ? [`script/ddl|dml/${opts.database}/ → scripts/egovframe-components/${opts.database}/ (복사 예정)`] : [],
       assets: componentAssetCounts(order),
-      mavenDependencies: componentMavenDependencies(order),
+      mavenDependencies: compat ? compat.coordinates(componentMavenDependencies(order)) : componentMavenDependencies(order),
+      ...(compatibility ? { compatibility } : {}),
       sqlNote: catalog.sqlNote,
-      nextSteps: ["미리보기 모드입니다. 실제 조립하려면 dryRun 없이 다시 호출하세요."],
+      nextSteps: ["미리보기 모드입니다. 실제 조립하려면 dryRun 없이 다시 호출하세요.", ...(compatibility?.notes ?? [])],
       dryRun: true,
     };
   }
@@ -173,6 +179,7 @@ export async function addComponents(opts: AddComponentsOptions): Promise<AddComp
       throw new Error(`이미 설치된 컴포넌트가 포함되어 있습니다: ${dup.join(", ")} — 해당 id를 빼고 다시 호출하세요`);
   }
 
+  const compat = planAssemblyCompat({ projectDir, sourceTag: catalog.source.tag, components: order });
   const { zip, inspection: sourceVerification } = await downloadComponentsZip(catalog.source);
   const entries = zip.getEntries().filter((e) => !e.isDirectory);
   const rootPrefix = entries[0].entryName.split("/")[0] + "/";
@@ -214,7 +221,7 @@ export async function addComponents(opts: AddComponentsOptions): Promise<AddComp
     // 전체 사전 충돌·경계 검사 — 하나라도 실패하면 transaction staging 외에는 쓰지 않음
     const conflicts: string[] = [];
     for (const item of [...plan, ...sqlPlan]) {
-      const incoming = "entry" in item ? item.entry.getData() : item.content;
+      const incoming = "entry" in item ? compat.transform(item.relPath, item.entry.getData()) : item.content;
       const current = transaction.readFile(item.relPath);
       if (current !== null) {
         if (current.equals(incoming)) reusedFiles.add(item.relPath);
@@ -230,7 +237,7 @@ export async function addComponents(opts: AddComponentsOptions): Promise<AddComp
 
     for (const { entry, relPath, componentId } of plan) {
       if (reusedFiles.has(relPath)) continue;
-      const data = entry.getData();
+      const data = compat.transform(relPath, entry.getData());
       transaction.writeFile(relPath, data, { mustNotExist: true });
       writtenFiles.push(relPath);
       countBy.set(componentId, (countBy.get(componentId) ?? 0) + 1);
@@ -295,6 +302,8 @@ export async function addComponents(opts: AddComponentsOptions): Promise<AddComp
 
   const assets = componentAssetCounts(order);
   assets.reusedFiles = reusedFiles.size;
+  const compatibility = compat.report();
+  if (compatibility) nextSteps.push(...compatibility.notes);
 
   return {
     projectDir,
@@ -303,7 +312,8 @@ export async function addComponents(opts: AddComponentsOptions): Promise<AddComp
     totalFiles: writtenFiles.length,
     sqlScripts,
     assets,
-    mavenDependencies: componentMavenDependencies(order),
+    mavenDependencies: compat.coordinates(componentMavenDependencies(order)),
+    ...(compatibility ? { compatibility } : {}),
     sourceVerification,
     sqlNote: catalog.sqlNote,
     nextSteps,
