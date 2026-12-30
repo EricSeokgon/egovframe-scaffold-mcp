@@ -277,8 +277,9 @@ export const defaultRunner: Runner = (cmd, opts) =>
     const timer = setTimeout(() => { timedOut = true; killTree(); }, opts.timeoutMs);
     if (opts.signal?.aborted) onAbort();
     else opts.signal?.addEventListener("abort", onAbort, { once: true });
-    child.stdout?.on("data", (d) => opts.onData(d.toString()));
-    child.stderr?.on("data", (d) => opts.onData(d.toString()));
+    // 청크 경계에서 나뉜 한글도 스트림별로 완성한 뒤 로그 분석기에 전달합니다.
+    child.stdout?.setEncoding("utf8").on("data", opts.onData);
+    child.stderr?.setEncoding("utf8").on("data", opts.onData);
     child.on("error", () => finish(null));
     child.on("close", (code) => finish(code));
   });

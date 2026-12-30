@@ -59,12 +59,19 @@ try {
     const up = sh("docker", ["compose", "up", "-d", "--build"], { cwd: deployDir });
     assert(up.code === 0, `${template}: docker compose up --build(${airGapped ? "deploy/otel/ 의 jar — 다운로드 주소는 닿지 않는 곳" : "OTEL_AGENT_URL 에서 받음"}) ${Math.round((Date.now() - t0) / 1000)}초${up.code ? `\n${up.out.slice(-3000)}` : ""}`);
     if (up.code !== 0) continue;
-    const startRe = r.profile.runtime === "boot" ? /Started \S+ in ([\d.]+) seconds/ : /Server startup in \[?([\d,]+)\]? ?(?:ms|milliseconds)/;
-    let logs = "";
-    for (let i = 0; i < 100 && !startRe.test(logs); i++) { await sleep(3000); logs = sh("docker", ["compose", "logs", "app"], { cwd: deployDir }).out; }
-    const started = logs.match(startRe);
-    assert(started && /opentelemetry-javaagent - version: /.test(logs), `${template}: 에이전트(${rules.agent.version})를 붙여 기동${started ? "" : `\n${logs.slice(-3000)}`}`);
-    const withAgentSec = started ? (r.profile.runtime === "boot" ? Number(started[1]) : Number(started[1].replace(/,/g, "")) / 1000) : NaN;
+    const waitForStartup = async (readLogs) => {
+      let logs = "";
+      for (let i = 0; i < 100; i++) {
+        await sleep(3000);
+        logs = readLogs();
+        const result = m.analyzeStartupLog(logs, r.profile.runtime);
+        if (result.started) return { logs, seconds: result.startedInMs / 1000 };
+        if (result.failed) break;
+      }
+      return { logs, seconds: NaN };
+    };
+    const { logs, seconds: withAgentSec } = await waitForStartup(() => sh("docker", ["compose", "logs", "app"], { cwd: deployDir }).out);
+    assert(Number.isFinite(withAgentSec) && /opentelemetry-javaagent - version: /.test(logs), `${template}: 에이전트(${rules.agent.version})를 붙여 기동${Number.isFinite(withAgentSec) ? "" : `\n${logs.slice(-3000)}`}`);
     let status = 0;
     for (let i = 0; i < 20 && !(status >= 200 && status < 400); i++) { try { status = (await fetch(`http://127.0.0.1:${port}/`, { redirect: "manual" })).status; } catch { /* 기동 중 */ } if (!(status >= 200 && status < 400)) await sleep(3000); }
     assert(status >= 200 && status < 400, `${template}: HTTP ${status}`);
@@ -84,13 +91,12 @@ try {
     const name = `egov-obs-noagent-${template}`;
     sh("docker", ["rm", "-f", name]);
     const run = sh("docker", ["run", "-d", "--name", name, image]);
-    let plain = "";
-    for (let i = 0; i < 100 && run.code === 0 && !startRe.test(plain); i++) { await sleep(3000); plain = sh("docker", ["logs", name]).out; }
-    const p = plain.match(startRe);
-    const noAgentSec = p ? (r.profile.runtime === "boot" ? Number(p[1]) : Number(p[1].replace(/,/g, "")) / 1000) : NaN;
+    const { logs: plain, seconds: noAgentSec } = run.code === 0
+      ? await waitForStartup(() => sh("docker", ["logs", name]).out)
+      : { logs: run.out, seconds: NaN };
     sh("docker", ["rm", "-f", name]);
     info(`${template}: 기동 ${withAgentSec}s(에이전트) / ${noAgentSec}s(없음)`);
-    assert(p && !/opentelemetry-javaagent/.test(plain) && withAgentSec <= Math.max(noAgentSec * 2, noAgentSec + 10), `${template}: JAVA_TOOL_OPTIONS 없으면 에이전트가 붙지 않고, 붙여도 기동 시간 2배 이내(작은 앱은 +10초 여유) (${withAgentSec}s / ${noAgentSec}s)`);
+    assert(Number.isFinite(noAgentSec) && !/opentelemetry-javaagent/.test(plain) && withAgentSec <= Math.max(noAgentSec * 2, noAgentSec + 10), `${template}: JAVA_TOOL_OPTIONS 없으면 에이전트가 붙지 않고, 붙여도 기동 시간 2배 이내(작은 앱은 +10초 여유) (${withAgentSec}s / ${noAgentSec}s)`);
     port++;
   }
 } finally {

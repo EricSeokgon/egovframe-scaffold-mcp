@@ -37,8 +37,10 @@ export interface StartupLogAnalysis { started: boolean; startedInMs?: number; fa
 
 // ── 로그 분석(순수 함수, 테스트 대상) ─────────────────
 const BOOT_STARTED = /Started \S+ in ([\d.]+) seconds/;
-const TOMCAT_STARTED = /Server startup in \[?([\d,]+)\]? ?(?:ms|milliseconds)/;
+const TOMCAT_STARTED = /Server startup in \[?([\d,]+)\]? ?(?:ms|milliseconds)|서버가 \[([\d,]+)\] 밀리초 내에 시작되었습니다/;
 const FAILED_MARKERS = /APPLICATION FAILED TO START|Application run failed|Context \[[^\]]*\] startup failed due to previous errors|One or more listeners failed to start|Exception sending context initialized event to listener|Context initialization failed|Servlet\.init\(\) for servlet \[[^\]]+\] threw exception/;
+// Tomcat은 웹앱 배포가 실패해도 서버 자체의 기동 완료 문구를 남깁니다.
+const TOMCAT_FAILED_KO = /이전 오류들로 인해 컨텍스트 \[[^\]]*\]의 시작이 실패했습니다|하나 이상의 리스너들이 시작하지 못했습니다|Context initialized 이벤트를 \[[^\]]+\] 클래스의 인스턴스인 리스너에 전송하는 동안 예외 발생|서블릿 \[[^\]]+\]을\(를\) 위한 Servlet\.init\(\) 호출이 예외를 발생시켰습니다/;
 const DRIVER_COORD: [RegExp, string][] = [
   [/mysql/i, "com.mysql:mysql-connector-j"], [/mariadb/i, "org.mariadb.jdbc:mariadb-java-client"], [/postgres/i, "org.postgresql:postgresql"],
   [/oracle/i, "com.oracle.database.jdbc:ojdbc11"], [/hsqldb/i, "org.hsqldb:hsqldb"], [/tmax|tibero/i, L("Tibero JDBC(벤더 배포 — 사내 저장소)", "Tibero JDBC (vendor distribution — internal repository)")], [/altibase/i, L("Altibase JDBC(벤더 배포)", "Altibase JDBC (vendor distribution)")], [/cubrid/i, "cubrid:cubrid-jdbc"],
@@ -60,8 +62,9 @@ export function analyzeStartupLog(log: string, runtime: "boot" | "tomcat" = "boo
   const text = log.replace(/\r/g, "");
   const sm = text.match(runtime === "boot" ? BOOT_STARTED : TOMCAT_STARTED);
   const started = !!sm;
-  const startedInMs = sm ? (runtime === "boot" ? Math.round(Number(sm[1]) * 1000) : Number(sm[1].replace(/,/g, ""))) : undefined;
-  const failed = FAILED_MARKERS.test(text);
+  const startedInMs = sm ? (runtime === "boot" ? Math.round(Number(sm[1]) * 1000) : Number((sm[1] ?? sm[2]).replace(/,/g, ""))) : undefined;
+  const tomcatFailure = text.match(TOMCAT_FAILED_KO);
+  const failed = !!tomcatFailure || FAILED_MARKERS.test(text);
   // 예외 사슬: 맨 위 예외 + Caused by 들(중복 제거, 순서 유지)
   const chain: string[] = [];
   for (const m of text.matchAll(/^(?:Caused by: )?((?:[a-z][\w$]*\.)+[A-Z][\w$]*(?:Exception|Error)(?::[^\n]*)?)$/gm)) {
@@ -77,7 +80,7 @@ export function analyzeStartupLog(log: string, runtime: "boot" | "tomcat" = "boo
   const beans = [...text.matchAll(/Error creating bean with name '([^']+)'(?: defined in ((?:class path resource|file|URL|ServletContext resource) \[[^\]]+\]|[\w.$]+))?/g)];
   const bean: RegExpMatchArray | null = noClass ? (Object.assign([noClass[0], noClass[2], noClass[3]], { index: noClass.index }) as unknown as RegExpMatchArray) : beans.at(-1) ?? null;
   const resourceOf = (s: string | undefined) => { const v = s?.match(/\[([^\]]+)\]/)?.[1] ?? s; return v ? normalizeResource(v) : v; };
-  const summary = root ?? (text.match(/^\s*(?:\[ERROR\]|ERROR|SEVERE)[^\n]*$/m)?.[0].trim() ?? "");
+  const summary = root ?? text.match(/^\s*(?:\[ERROR\]|ERROR|SEVERE)[^\n]*$/m)?.[0].trim() ?? tomcatFailure?.[0] ?? "";
   let m: RegExpExecArray | null;
   if (!started || failed || opts.afterStart) {
     if ((m = has(/Port (\d+) was already in use|java\.net\.BindException: Address already in use/))) cause = { kind: "port-in-use", summary: m[0], hint: L("포트가 이미 쓰이고 있습니다 — 다른 포트(port)로 다시 실행하거나 그 프로세스를 끝내세요", "The port is already in use — run again with another port, or stop that process") };
@@ -292,7 +295,7 @@ export async function verifyStartup(opts: StartupOptions): Promise<StartupResult
   const watch = (async () => {
     while (watching && !ac.signal.aborted) {
       await new Promise((r) => setTimeout(r, 500));
-      if (FAILED_MARKERS.test(log)) { await new Promise((r) => setTimeout(r, 1500)); ac.abort(); return; }
+      if (FAILED_MARKERS.test(log) || TOMCAT_FAILED_KO.test(log)) { await new Promise((r) => setTimeout(r, 1500)); ac.abort(); return; }
       if (startRe.test(log)) {
         if (url) {
           let status: number | null = null;
@@ -325,7 +328,7 @@ export async function verifyStartup(opts: StartupOptions): Promise<StartupResult
     const f = classifyFailure({ output: log, timedOut: rr.timedOut, goal: "compile" });
     if (rr.timedOut) cause = { kind: "timeout", summary: L(`${Math.round(timeoutMs / 1000)}초 안에 기동 완료 문구가 없었습니다`, `No startup completion message within ${Math.round(timeoutMs / 1000)}s`), hint: L("timeoutMs 를 늘리거나(첫 실행은 의존성 다운로드 포함) 로그 끝부분을 확인하세요", "Increase timeoutMs (the first run includes dependency downloads) or check the end of the log") };
     else if (f.kind === "repository-unavailable") cause = { kind: "repository-unavailable", summary: f.repository?.line ?? "", hint: L("원격 저장소 장애로 실행 전 단계에서 멈췄습니다 — 코드 문제가 아닙니다. 잠시 뒤 다시 실행하세요", "Stopped before startup because a remote repository was unavailable — not a code problem. Retry later") };
-    else if (/BUILD FAILURE|COMPILATION ERROR|Compilation failure|FAILURE: Build failed/.test(log) && !/Started |Server startup in|Initializing Spring/.test(log)) cause = { kind: "build", summary: log.match(/^\[ERROR\][^\n]*\.java:\[\d+,\d+\][^\n]*/m)?.[0] ?? log.match(/^\[ERROR\][^\n]+/m)?.[0] ?? "BUILD FAILURE", hint: L("기동 전에 빌드가 실패했습니다 — build_egovframe_project(goal=\"compile\") 로 오류를 먼저 고치세요", "The build failed before startup — fix the errors first with build_egovframe_project(goal=\"compile\")") };
+    else if (/BUILD FAILURE|COMPILATION ERROR|Compilation failure|FAILURE: Build failed/.test(log) && an.startedInMs === undefined && !/Initializing Spring/.test(log)) cause = { kind: "build", summary: log.match(/^\[ERROR\][^\n]*\.java:\[\d+,\d+\][^\n]*/m)?.[0] ?? log.match(/^\[ERROR\][^\n]+/m)?.[0] ?? "BUILD FAILURE", hint: L("기동 전에 빌드가 실패했습니다 — build_egovframe_project(goal=\"compile\") 로 오류를 먼저 고치세요", "The build failed before startup — fix the errors first with build_egovframe_project(goal=\"compile\")") };
   }
   if (reachedStart && url && !http?.ok) {
     success = false;

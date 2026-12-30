@@ -22,7 +22,10 @@ const copy = async (template, name) => mk(template, name);
 try {
   for (const [template, runtime] of [["web", "tomcat"], ["boot-web", "boot"], ["simple-backend", "boot"], ["simple-homepage", "tomcat"], ["portal-site", "tomcat"], ["enterprise-business", "tomcat"], ["mobile-web", "tomcat"]]) {
     const dir = await mk(template);
-    const r = await m.verifyStartup({ projectDir: dir, timeoutMs: 600_000 });
+    // 포털은 CI 호스트 언어에 관계없이 한국어 Tomcat으로 기동합니다.
+    const env = template === "portal-site" ? { JAVA_TOOL_OPTIONS: `${process.env.JAVA_TOOL_OPTIONS ?? ""} -Duser.language=ko -Duser.country=KR` } : undefined;
+    const r = await m.verifyStartup({ projectDir: dir, timeoutMs: 600_000, env });
+    if (template === "portal-site") assert(r.startedInMs > 0 && r.http?.ok && r.logTail.includes("밀리초 내에 시작되었습니다"), "한국어 Tomcat 완료 문구와 HTTP 응답 확인");
     info(`${template}: ${show(r)}`);
     assert(r.success && r.runtime === runtime && r.started, `${template}: 내장 HSQL 로 기동 (${runtime}${r.startedInMs ? `, ${(r.startedInMs / 1000).toFixed(1)}초` : ""})${r.success ? "" : `\n${r.cause?.hint ?? ""}\n${r.logTail}`}`);
     // 의존성 캐시가 데워진 뒤의 기동 시간(첫 템플릿은 다운로드 포함이라 단언 제외)
