@@ -21,6 +21,19 @@ const root = mkdtempSync(path.join(tmpdir(), "egov-startup-test-"));
   assert(ok.started && ok.startedInMs > 0 && !ok.failed && ok.cause === null, `Boot 성공: Started … in ${ok.startedInMs}ms`);
   const tc = m.analyzeStartupLog(fx("tomcat-ok"), "tomcat");
   assert(tc.started && tc.startedInMs > 0 && tc.cause === null, `Tomcat 성공: Server startup in ${tc.startedInMs}ms`);
+  const ko = "31-Dec-2026 02:45:47.006 정보 [main] org.apache.catalina.startup.Catalina.start 서버가 [10218] 밀리초 내에 시작되었습니다.\r\n";
+  const kr = m.analyzeStartupLog(ko, "tomcat");
+  assert(kr.started && kr.startedInMs === 10218 && !kr.failed && !kr.cause, "Tomcat 한국어 완료 문구에서 기동 시간 추출");
+  assert(!m.analyzeStartupLog("[456] 밀리초 내에 서버가 초기화되었습니다.", "tomcat").started && !m.analyzeStartupLog(ko, "boot").started, "초기화나 내장 Tomcat 완료만으로 앱 기동을 판정하지 않음");
+  for (const failure of [
+    "이전 오류들로 인해 컨텍스트 []의 시작이 실패했습니다.",
+    "하나 이상의 리스너들이 시작하지 못했습니다.",
+    "Context initialized 이벤트를 [org.example.Listener] 클래스의 인스턴스인 리스너에 전송하는 동안 예외 발생",
+    "서블릿 [dispatcher]을(를) 위한 Servlet.init() 호출이 예외를 발생시켰습니다.",
+  ]) {
+    const result = m.analyzeStartupLog(`${failure}\n${ko}`, "tomcat");
+    assert(!result.started && result.failed && result.cause?.summary, `서버 기동보다 웹앱 실패를 우선: ${failure}`);
+  }
   const db = m.analyzeStartupLog(fx("boot-db-refused"), "boot", { afterStart: true });
   assert(db.started && db.cause?.kind === "db-connection" && /Connection refused|Communications link failure/.test(db.cause.summary), `기동 뒤 DB 접속 거부(헬스 체크) → db-connection (${db.cause?.summary})`);
   // 빈 포트: 앱이 스스로 여는 포트(devtools LiveReload 35729)는 건너뛴다 — CI 에서 운영체제가 35729 를 줘 simple-backend 기동이 "포트 사용 중"으로 실패한 적이 있다
