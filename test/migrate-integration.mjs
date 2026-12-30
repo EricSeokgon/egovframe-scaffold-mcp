@@ -1,21 +1,13 @@
-// node test/migrate-integration.mjs — 전환 적용 후 실제 컴파일 (네트워크·JDK 17·Maven 필요, CI integration 전용)
-// 3.10 좌표·javax 를 쓰는 작은 Maven 프로젝트를 만들고, migrate_egovframe_project 2단계(apply)로 치환한 뒤
-// JDK 17 로 `mvn compile` 이 통과하는지 확인한다. 치환 전 프로젝트는 Java 17 + Spring 6 환경에서 컴파일될 수 없으므로
-// (javax.servlet / egovframework.rte 3.10 이 Spring 4 기준) 통과 자체가 좌표·패키지·Jakarta 치환의 정합성 증거다.
+// 3.10 좌표·javax 를 쓰는 Maven 프로젝트에 전환을 적용한 뒤 JDK 17·21·25 에서 서비스 동작과 패키징을 검증한다.
 import { applyMigration, migrateProject, verifyMigration } from "../dist/index.js";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
+import { verifyMaven } from "./verify-maven.mjs";
 
 let n = 0;
 function assert(cond, msg) { n++; if (!cond) { console.error("FAIL:", msg); process.exitCode = 1; } else console.log("ok:", msg); }
 const write = (root, rel, text) => { mkdirSync(path.dirname(path.join(root, rel)), { recursive: true }); writeFileSync(path.join(root, rel), text, "utf8"); };
-
-const mavenCommand = process.env.MAVEN_CMD || (process.platform === "win32" ? "mvn.cmd" : "mvn");
-const mavenArgs = ["-q", "-B", "-DskipTests", "compile"];
-const executable = process.platform === "win32" ? (process.env.ComSpec || "cmd.exe") : mavenCommand;
-const commandArgs = process.platform === "win32" ? ["/d", "/s", "/c", mavenCommand, ...mavenArgs] : mavenArgs;
 
 const root = mkdtempSync(path.join(tmpdir(), "egov-migrate-compile-"));
 write(root, "pom.xml", `<?xml version="1.0" encoding="UTF-8"?>
@@ -65,9 +57,20 @@ write(root, "pom.xml", `<?xml version="1.0" encoding="UTF-8"?>
       <artifactId>javax.annotation-api</artifactId>
       <version>1.3.2</version>
     </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>5.12.2</version>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
   <build>
     <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.6.0</version>
+      </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>
@@ -140,11 +143,29 @@ try {
   assert(pom.includes("<artifactId>egovframe-rte-fdl-cmmn</artifactId>") && pom.includes("<org.egovframe.rte.version>5.0.2</org.egovframe.rte.version>") && pom.includes("jakarta.servlet-api") && pom.includes("<source>17</source>"), "pom 치환 내용");
   assert(existsSync(r.backupDir) && existsSync(r.planPath), "백업 디렉터리·migration-plan.json");
 
-  const compiled = spawnSync(executable, commandArgs, { cwd: root, encoding: "utf-8", timeout: 600_000 });
-  if (compiled.error || compiled.status !== 0) {
-    console.error(compiled.stdout || "", compiled.stderr || compiled.error || "");
+  write(root, "src/test/java/egovframework/example/sample/service/impl/SampleServiceImplTest.java", `package egovframework.example.sample.service.impl;
+
+import org.egovframe.rte.fdl.cmmn.exception.EgovBizException;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+class SampleServiceImplTest {
+  private final SampleServiceImpl service = new SampleServiceImpl();
+
+  @Test
+  void returnsKeywordInEgovMap() throws Exception {
+    var rows = service.selectSampleList("검색어");
+    assertEquals(1, rows.size());
+    assertEquals("검색어", rows.get(0).get("keyword"));
   }
-  assert(!compiled.error && compiled.status === 0, "치환된 프로젝트 JDK 17 `mvn compile` 통과");
+
+  @Test
+  void rejectsMissingKeyword() {
+    assertThrows(EgovBizException.class, () -> service.selectSampleList(null));
+  }
+}
+`);
+  await verifyMaven(root, "legacy-migrate-smoke", ["egovframework.example.sample.service.impl.SampleServiceImplTest"]);
   assert(existsSync(path.join(root, "target/classes/egovframework/example/sample/service/impl/SampleServiceImpl.class")), "SampleServiceImpl.class 생성");
 
   // ── 3단계 검증 (v0.33): 제거 클래스를 참조하는 파일을 추가하고 실제 mvn compile 오류를 수동 항목과 연결 ──
