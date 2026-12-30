@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: ['**']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -43,12 +43,15 @@ jobs:
         if: matrix.os == 'ubuntu-latest' && matrix.node == '22'
         run: npm audit --omit=dev --audit-level=high
 
-  # 공식 저장소를 실제로 내려받는 통합 테스트는 한 환경에서만 실행한다(네트워크·시간 비용).
-  integration:
-    name: integration (official templates & components)
-    needs: gate
+  # 생성·전환한 프로젝트의 Java 17 타깃은 그대로 두고 Maven과 테스트를 실행하는 JDK만 바꾼다.
+  java-examples:
+    name: Java examples (JDK ${{ matrix.java }})
     runs-on: ubuntu-latest
-    env:
+    strategy:
+      fail-fast: false
+      matrix:
+        java: ['17', '21', '25']
+    env: &maven-env
       # Maven 기본 설정은 502·500·504 를 재시도하지 않아 원격 저장소(maven.egovframe.go.kr)의 일시 장애 한 번에 job 이 떨어진다.
       # 이 job 의 모든 mvn 호출(테스트가 띄우는 것 포함)이 5xx 를 3초 간격으로 최대 5회 다시 받도록 한다.
       MAVEN_ARGS: >-
@@ -69,9 +72,10 @@ jobs:
         uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: ${{ matrix.java }}
 
-      - name: Retry mvn on transient repository failures (5xx, connection reset)
+      - &maven-retry
+        name: Retry mvn on transient repository failures (5xx, connection reset)
         # MAVEN_ARGS 재시도보다 긴 원격 저장소 장애에 대비해, 테스트가 띄우는 mvn 전체를 30초·60초 뒤 다시 실행한다.
         run: |
           echo "REAL_MVN=$(command -v mvn)" >> "$GITHUB_ENV"
@@ -85,11 +89,44 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Migration apply and Maven verify (3.10 to 5.0.2)
+        run: npm run test:migrate-integration
+
+      - name: CRUD Maven verify (official simple-backend and web-sample)
+        run: npm run test:crud-integration
+
+  # 그 밖의 네트워크·컨테이너 통합 테스트는 한 환경에서만 실행한다.
+  integration:
+    name: integration (official templates & components)
+    needs: [gate, java-examples]
+    runs-on: ubuntu-latest
+    env: *maven-env
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - *maven-retry
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
       - name: Smoke test (downloads official templates)
         run: npm run smoke
-
-      - name: CRUD compile test (official simple-backend)
-        run: npm run test:crud-integration
       - name: CRUD search SQL on HSQLDB (MySQL, PostgreSQL, Oracle syntax modes)
         run: npm run test:crud-search-live
 
@@ -108,8 +145,6 @@ jobs:
         run: npm run test:catalog-sync-live
       - name: Migration rules exist in Maven repositories (eGovFrame repo, Central)
         run: npm run test:migration-rules-live
-      - name: Migration apply then JDK 17 Maven compile
-        run: npm run test:migrate-integration
       - name: Keep 5.x current (official web and boot-web parent 5.0.0 to 5.0.2, compile, dependency and grade change)
         run: npm run test:update-live
       - name: Restore the migration regression corpus (official common-components v3.10.0 / v4.3.2 partial trees)
