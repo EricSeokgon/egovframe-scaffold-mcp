@@ -1,5 +1,5 @@
 import { createProject, generateCrud } from "../dist/index.js";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { verifyMaven } from "./verify-maven.mjs";
@@ -56,6 +56,19 @@ async function verifyTemplate({ projectName, template, profile, expectedFiles })
 
   if (generated.files.length !== expectedFiles)
     throw new Error(`${template}/${profile} generated ${generated.files.length} files, expected ${expectedFiles}`);
+  // web-sample의 context-mapper.xml과 달리 simple-backend는 추가한 @EgovMapper를 스캔하지 않는다.
+  if (profile === "boot") {
+    writeFileSync(path.join(created.projectPath, "src/main/java/egovframework/example/CrudMapperConfig.java"), `package egovframework.example;
+
+import org.egovframe.rte.psl.dataaccess.mapper.EgovMapper;
+import org.mybatis.spring.annotation.MapperScan;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration
+@MapperScan(basePackages = "egovframework.example", annotationClass = EgovMapper.class)
+class CrudMapperConfig {}
+`);
+  }
   await verifyMaven(created.projectPath, `${template}/${profile}`, [
     "egovframework.example.board.service.BoardServiceTest",
     "egovframework.example.notice.service.NoticeServiceTest",
